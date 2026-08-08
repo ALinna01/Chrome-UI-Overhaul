@@ -1,3 +1,4 @@
+// --- Elements ---
 const settingsBtn = document.getElementById('settings-btn');
 const closeSettingsBtn = document.getElementById('close-settings-btn');
 const settingsPanel = document.getElementById('settings-panel');
@@ -10,12 +11,19 @@ const alignButtons = document.querySelectorAll('.align-btn');
 const radiusSlider = document.getElementById('radius-slider');
 const resetBtn = document.getElementById('reset-btn');
 
+// --- Custom Theme Importer Elements ---
+const dropzone = document.getElementById('theme-dropzone');
+const fileInput = document.getElementById('theme-file-input');
+
 // --- Setup ---
 settingsBtn.addEventListener('click', () => settingsPanel.classList.remove('hidden'));
 closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hidden'));
 
+// --- Load Saved Theme ---
 const savedTheme = localStorage.getItem('savedTheme');
-if (savedTheme) document.body.className = savedTheme;
+if (savedTheme && savedTheme !== 'theme-custom') {
+    document.body.className = savedTheme;
+}
 
 // --- Edit Mode ---
 editModeToggle.addEventListener('change', (e) => {
@@ -114,21 +122,91 @@ alignButtons.forEach(btn => {
     });
 });
 
+widget.addEventListener('click', () => searchInput.focus());
+applyAlignment();
+
+// --- Default Theme Buttons ---
 themeButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         const theme = e.target.dataset.theme;
         document.body.className = theme;
         localStorage.setItem('savedTheme', theme);
+        
+        // Remove custom CSS if switching to a default theme
+        const styleTag = document.getElementById('custom-css-theme');
+        if (styleTag) styleTag.remove();
+        localStorage.removeItem('customThemeCSS');
+        dropzone.querySelector('span').textContent = "Click or Drop .css file here";
+        
         if (editModeToggle.checked) document.body.classList.add('edit-mode');
     });
 });
 
-widget.addEventListener('click', () => searchInput.focus());
-applyAlignment();
+// --- CSS Theme Importer Logic ---
+if (dropzone && fileInput) {
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) processCSSFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) processCSSFile(e.target.files[0]);
+    });
+}
+
+function processCSSFile(file) {
+    if (!file.name.endsWith('.css')) {
+        alert("Please upload a standard CSS (.css) file.");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        const cssContent = evt.target.result;
+        applyCustomTheme(cssContent);
+        
+        dropzone.querySelector('span').textContent = "Theme Applied!";
+        setTimeout(() => dropzone.querySelector('span').textContent = "Click or Drop .css file here", 3000);
+    };
+    reader.readAsText(file);
+}
+
+function applyCustomTheme(cssContent) {
+    let styleTag = document.getElementById('custom-css-theme');
+    if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'custom-css-theme';
+        document.head.appendChild(styleTag);
+    }
+    
+    styleTag.textContent = cssContent; 
+    document.body.className = 'theme-custom';
+    localStorage.setItem('savedTheme', 'theme-custom');
+    localStorage.setItem('customThemeCSS', cssContent);
+}
+
+// Load saved custom CSS on boot
+const savedCustomCSS = localStorage.getItem('customThemeCSS');
+if (savedTheme === 'theme-custom' && savedCustomCSS) {
+    applyCustomTheme(savedCustomCSS);
+}
 
 // --- Reset to Defaults ---
 resetBtn.addEventListener('click', () => {
     localStorage.clear();
+    
+    // Wipe custom stylesheet
+    const styleTag = document.getElementById('custom-css-theme');
+    if (styleTag) styleTag.remove();
+    if (dropzone) dropzone.querySelector('span').textContent = "Click or Drop .css file here";
     
     document.body.className = 'theme-stealth';
     editModeToggle.checked = false;
@@ -141,96 +219,9 @@ resetBtn.addEventListener('click', () => {
     widget.style.transform = 'translate(-50%, -50%)';
     
     radiusSlider.value = 0;
-    widget.style.setProperty('--widget-radius', '2px'); // Back to stealth sharp edge
+    widget.style.setProperty('--widget-radius', '2px'); 
     
     currentHAlign = 'left';
     currentVAlign = 'center';
     applyAlignment();
-});
-
-// --- Theme File Importer Logic ---
-const dropzone = document.getElementById('theme-dropzone');
-const fileInput = document.getElementById('theme-file-input');
-
-// 1. Handle Click to upload
-dropzone.addEventListener('click', () => fileInput.click());
-
-// 2. Handle Drag and Drop visuals
-dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.classList.add('dragover');
-});
-dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-dropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('dragover');
-    if (e.dataTransfer.files.length) {
-        processMarkdownFile(e.dataTransfer.files[0]);
-    }
-});
-
-// 3. Handle File Input selection
-fileInput.addEventListener('change', (e) => {
-    if (e.target.files.length) {
-        processMarkdownFile(e.target.files[0]);
-    }
-});
-
-function processMarkdownFile(file) {
-    if (!file.name.endsWith('.md')) {
-        alert("Please upload a Markdown (.md) file.");
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-        const content = evt.target.result;
-        
-        // Use Regex to find the :root { ... } block inside the markdown
-        const cssMatch = content.match(/:root\s*\{([\s\S]*?)\}/);
-        
-        if (cssMatch && cssMatch[1]) {
-            const cssVariables = cssMatch[1];
-            applyCustomTheme(cssVariables);
-            dropzone.querySelector('span').textContent = "Theme Applied!";
-            setTimeout(() => dropzone.querySelector('span').textContent = "Click or Drop .md file here", 3000);
-        } else {
-            alert("Could not find a valid CSS :root block in this Markdown file.");
-        }
-    };
-    reader.readAsText(file);
-}
-
-function applyCustomTheme(cssVariables) {
-    // Look for an existing custom style tag, or create one
-    let styleTag = document.getElementById('custom-md-theme');
-    if (!styleTag) {
-        styleTag = document.createElement('style');
-        styleTag.id = 'custom-md-theme';
-        document.head.appendChild(styleTag);
-    }
-    
-    // Inject the extracted variables
-    styleTag.textContent = `:root { ${cssVariables} }`;
-    
-    // Apply the custom theme class to the body
-    document.body.className = 'theme-custom';
-    
-    // Save state
-    localStorage.setItem('savedTheme', 'theme-custom');
-    localStorage.setItem('customThemeCSS', cssVariables);
-}
-
-// 4. Load saved custom theme on boot
-const savedCustomCSS = localStorage.getItem('customThemeCSS');
-if (savedTheme === 'theme-custom' && savedCustomCSS) {
-    applyCustomTheme(savedCustomCSS);
-}
-
-// Update the Reset Button to wipe custom themes
-resetBtn.addEventListener('click', () => {
-    const styleTag = document.getElementById('custom-md-theme');
-    if (styleTag) styleTag.remove();
-    dropzone.querySelector('span').textContent = "Click or Drop .md file here";
-    // ... (rest of your existing reset logic continues here)
 });
