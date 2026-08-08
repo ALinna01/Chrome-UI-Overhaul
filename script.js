@@ -23,6 +23,30 @@ themeButtons.forEach(btn => {
     });
 });
 
+// --- Elements ---
+// (Make sure to add this line near your other 'const' declarations at the top)
+const searchInput = document.getElementById('search-input');
+const alignButtons = document.querySelectorAll('.align-btn');
+
+// --- Text Alignment Logic ---
+alignButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        const alignValue = e.target.dataset.align;
+        
+        // Apply the alignment directly to the search input
+        searchInput.style.textAlign = alignValue;
+        
+        // Save the choice to local storage
+        localStorage.setItem('savedAlign', alignValue);
+    });
+});
+
+// Load saved alignment on boot
+const savedAlign = localStorage.getItem('savedAlign');
+if (savedAlign) {
+    searchInput.style.textAlign = savedAlign;
+}
+
 // Load saved theme on boot
 const savedTheme = localStorage.getItem('savedTheme');
 if (savedTheme) {

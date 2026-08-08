@@ -47,6 +47,18 @@ html, body {
     outline: none;
     transition: border-color 0.2s ease;
 }
+#search-form {
+    height: 100%;
+    width: 100%;
+    display: flex;
+}
+
+/* Fixes vertical resizing by letting the form stretch */
+#search-form {
+    height: 100%;
+    width: 100%;
+    display: flex;
+}
 
 /* --- EDIT MODE (Drag & Resize) --- */
 .drag-handle {
@@ -117,3 +129,23 @@ body.edit-mode .widget {
 .theme-btn:hover { border-color: #888; color: #fff; }
 
 .toggle-container { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem;}
+
+/* Text Alignment Buttons */
+.align-buttons { 
+    display: flex; 
+    gap: 8px; 
+}
+.align-btn { 
+    background: #222; 
+    border: 1px solid #444; 
+    color: #ccc; 
+    padding: 8px; 
+    cursor: pointer; 
+    border-radius: 2px; 
+    flex: 1; /* Makes all 3 buttons equal width */
+    text-align: center; 
+}
+.align-btn:hover { 
+    border-color: #888; 
+    color: #fff; 
+}
