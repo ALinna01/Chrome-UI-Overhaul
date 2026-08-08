@@ -1,4 +1,3 @@
-// --- Elements ---
 const settingsBtn = document.getElementById('settings-btn');
 const closeSettingsBtn = document.getElementById('close-settings-btn');
 const settingsPanel = document.getElementById('settings-panel');
@@ -8,26 +7,17 @@ const dragHandle = document.querySelector('.drag-handle');
 const themeButtons = document.querySelectorAll('.theme-btn');
 const searchInput = document.getElementById('search-input');
 const alignButtons = document.querySelectorAll('.align-btn');
+const radiusSlider = document.getElementById('radius-slider');
+const resetBtn = document.getElementById('reset-btn');
 
-// --- Settings Panel Toggle ---
+// --- Setup ---
 settingsBtn.addEventListener('click', () => settingsPanel.classList.remove('hidden'));
 closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hidden'));
-
-// --- Theme Switching ---
-themeButtons.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        const theme = e.target.dataset.theme;
-        document.body.className = theme;
-        localStorage.setItem('savedTheme', theme);
-        
-        if (editModeToggle.checked) document.body.classList.add('edit-mode');
-    });
-});
 
 const savedTheme = localStorage.getItem('savedTheme');
 if (savedTheme) document.body.className = savedTheme;
 
-// --- Edit Mode (Drag & Resize) ---
+// --- Edit Mode ---
 editModeToggle.addEventListener('change', (e) => {
     if (e.target.checked) {
         document.body.classList.add('edit-mode');
@@ -55,7 +45,7 @@ if (savedTop) {
     widget.style.transform = savedTransform || 'none'; 
 }
 
-// --- Dragging Logic ---
+// --- Dragging ---
 let isDragging = false;
 let offsetX, offsetY;
 
@@ -73,24 +63,32 @@ document.addEventListener('mousemove', (e) => {
     widget.style.top = `${e.clientY - offsetY}px`;
 });
 
-document.addEventListener('mouseup', () => {
-    isDragging = false;
+document.addEventListener('mouseup', () => isDragging = false);
+
+// --- Shape (Border Radius) ---
+const savedRadius = localStorage.getItem('savedRadius');
+if (savedRadius) {
+    widget.style.setProperty('--widget-radius', `${savedRadius}%`);
+    radiusSlider.value = savedRadius;
+}
+
+radiusSlider.addEventListener('input', (e) => {
+    const val = e.target.value;
+    widget.style.setProperty('--widget-radius', `${val}%`);
+    localStorage.setItem('savedRadius', val);
 });
 
-// --- Text Alignment Logic ---
+// --- Text Alignment ---
 let currentHAlign = localStorage.getItem('savedHAlign') || 'left';
 let currentVAlign = localStorage.getItem('savedVAlign') || 'center';
 
 function applyAlignment() {
     searchInput.style.textAlign = currentHAlign;
-    
     widget.style.justifyContent = 
         currentVAlign === 'top' ? 'flex-start' : 
         currentVAlign === 'bottom' ? 'flex-end' : 'center';
 
     alignButtons.forEach(btn => btn.classList.remove('active'));
-    
-    // Safely apply active class if elements exist
     const hBtn = document.getElementById(`btn-h-${currentHAlign}`);
     const vBtn = document.getElementById(`btn-v-${currentVAlign}`);
     if (hBtn) hBtn.classList.add('active');
@@ -99,7 +97,6 @@ function applyAlignment() {
     const isJustify = (currentHAlign === 'center' && currentVAlign === 'center');
     const centerHBtn = document.getElementById('btn-h-center');
     const centerVBtn = document.getElementById('btn-v-center');
-    
     if (centerHBtn) centerHBtn.title = isJustify ? 'Justify' : 'Center Horizontal';
     if (centerVBtn) centerVBtn.title = isJustify ? 'Justify' : 'Center Vertical';
 
@@ -111,42 +108,41 @@ alignButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         const type = e.currentTarget.dataset.type;
         const val = e.currentTarget.dataset.val;
-
         if (type === 'h') currentHAlign = val;
         if (type === 'v') currentVAlign = val;
-
         applyAlignment();
     });
 });
 
-widget.addEventListener('click', () => {
-    searchInput.focus();
+themeButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        const theme = e.target.dataset.theme;
+        document.body.className = theme;
+        localStorage.setItem('savedTheme', theme);
+        if (editModeToggle.checked) document.body.classList.add('edit-mode');
+    });
 });
 
+widget.addEventListener('click', () => searchInput.focus());
 applyAlignment();
 
-// --- Reset to Defaults Logic ---
-const resetBtn = document.getElementById('reset-btn');
-
+// --- Reset to Defaults ---
 resetBtn.addEventListener('click', () => {
-    // 1. Wipe all saved memory
     localStorage.clear();
-
-    // 2. Reset Theme to Stealth
-    document.body.className = 'theme-stealth';
     
-    // 3. Turn off Edit Mode
+    document.body.className = 'theme-stealth';
     editModeToggle.checked = false;
     document.body.classList.remove('edit-mode');
     
-    // 4. Reset Widget Position and Size
     widget.style.width = '600px';
     widget.style.height = '54px';
     widget.style.top = '50%';
     widget.style.left = '50%';
-    widget.style.transform = 'translate(-50%, -50%)'; // Restores perfect centering
+    widget.style.transform = 'translate(-50%, -50%)';
     
-    // 5. Reset Text Alignment
+    radiusSlider.value = 0;
+    widget.style.setProperty('--widget-radius', '2px'); // Back to stealth sharp edge
+    
     currentHAlign = 'left';
     currentVAlign = 'center';
     applyAlignment();

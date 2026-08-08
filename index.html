@@ -24,56 +24,68 @@
             <button id="close-settings-btn">✕</button>
         </div>
         
-        <div class="settings-group">
-            <h3>Layout Mode</h3>
-            <label class="toggle-container">
-                <input type="checkbox" id="edit-mode-toggle">
-                <span>Enable Drag & Resize</span>
-            </label>
-        </div>
-
-        <div class="settings-group">
-            <h3>Text Alignment</h3>
-            <!-- Horizontal -->
-            <div class="align-buttons">
-                <button class="align-btn" id="btn-h-left" data-type="h" data-val="left" title="Align Left">
-                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM3 17V15H15V17H3ZM3 13V11H21V13H3ZM3 9V7H15V9H3ZM3 5V3H21V5H3Z"/></svg>
-                </button>
-                <button class="align-btn" id="btn-h-center" data-type="h" data-val="center" title="Center Horizontal">
-                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM7 17V15H17V17H7ZM3 13V11H21V13H3ZM7 9V7H17V9H7ZM3 5V3H21V5H3Z"/></svg>
-                </button>
-                <button class="align-btn" id="btn-h-right" data-type="h" data-val="right" title="Align Right">
-                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM9 17V15H21V17H9ZM3 13V11H21V13H3ZM9 9V7H21V9H9ZM3 5V3H21V5H3Z"/></svg>
-                </button>
+        <!-- Workspace Accordion -->
+        <details class="settings-accordion">
+            <summary>Workspace Setup</summary>
+            <div class="settings-content">
+                <label class="toggle-container">
+                    <input type="checkbox" id="edit-mode-toggle">
+                    <span>Enable Drag & Resize</span>
+                </label>
             </div>
-            <!-- Vertical -->
-            <div class="align-buttons">
-                <button class="align-btn" id="btn-v-top" data-type="v" data-val="top" title="Align Top">
-                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 2H20V4H4V2ZM6 8H18V10H6V8ZM6 12H18V14H6V12Z"/></svg>
-                </button>
-                <button class="align-btn" id="btn-v-center" data-type="v" data-val="center" title="Center Vertical">
-                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 11H20V13H4V11ZM6 7H18V9H6V7ZM6 15H18V17H6V15Z"/></svg>
-                </button>
-                <button class="align-btn" id="btn-v-bottom" data-type="v" data-val="bottom" title="Align Bottom">
-                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 22H20V24H4V22ZM6 18H18V20H6V18ZM6 14H18V16H6V14Z"/></svg>
-                </button>
-            </div>
-        </div>
+        </details>
 
-        <div class="settings-group">
-            <h3>Search Bar Themes</h3>
-            <div class="theme-buttons">
-                <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
-                <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
-                <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
-            </div>
-        </div>
+        <!-- Search Bar Accordion -->
+        <details class="settings-accordion" open>
+            <summary>Search Bar Design</summary>
+            <div class="settings-content">
+                
+                <div class="sub-group">
+                    <h3>Shape (Corner Rounding)</h3>
+                    <input type="range" id="radius-slider" min="0" max="50" value="0">
+                </div>
 
-        <!-- Add this right before </aside> -->
-        <div class="settings-group" style="margin-top: 40px; border-top: 1px solid #333; padding-top: 20px;">
+                <div class="sub-group">
+                    <h3>Text Alignment</h3>
+                    <div class="align-buttons">
+                        <button class="align-btn" id="btn-h-left" data-type="h" data-val="left" title="Align Left">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM3 17V15H15V17H3ZM3 13V11H21V13H3ZM3 9V7H15V9H3ZM3 5V3H21V5H3Z"/></svg>
+                        </button>
+                        <button class="align-btn" id="btn-h-center" data-type="h" data-val="center" title="Center Horizontal">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM7 17V15H17V17H7ZM3 13V11H21V13H3ZM7 9V7H17V9H7ZM3 5V3H21V5H3Z"/></svg>
+                        </button>
+                        <button class="align-btn" id="btn-h-right" data-type="h" data-val="right" title="Align Right">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM9 17V15H21V17H9ZM3 13V11H21V13H3ZM9 9V7H21V9H9ZM3 5V3H21V5H3Z"/></svg>
+                        </button>
+                    </div>
+                    <div class="align-buttons">
+                        <button class="align-btn" id="btn-v-top" data-type="v" data-val="top" title="Align Top">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 2H20V4H4V2ZM6 8H18V10H6V8ZM6 12H18V14H6V12Z"/></svg>
+                        </button>
+                        <button class="align-btn" id="btn-v-center" data-type="v" data-val="center" title="Center Vertical">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 11H20V13H4V11ZM6 7H18V9H6V7ZM6 15H18V17H6V15Z"/></svg>
+                        </button>
+                        <button class="align-btn" id="btn-v-bottom" data-type="v" data-val="bottom" title="Align Bottom">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 22H20V24H4V22ZM6 18H18V20H6V18ZM6 14H18V16H6V14Z"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sub-group">
+                    <h3>Themes</h3>
+                    <div class="theme-buttons">
+                        <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
+                        <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
+                        <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
+                    </div>
+                </div>
+
+            </div>
+        </details>
+
+        <div class="settings-footer">
             <button id="reset-btn" class="reset-btn">Reset to Defaults</button>
         </div>
-        
     </aside>
 
     <script src="script.js"></script>
