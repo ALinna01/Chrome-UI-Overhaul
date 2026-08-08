@@ -1,4 +1,8 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+}
 
 html, body {
     width: 100vw;
@@ -8,19 +12,22 @@ html, body {
     transition: background-color 0.3s ease;
 }
 
-/* --- THEMES --- */
+/* --- THEMES (Borders and backgrounds moved to the widget container) --- */
 /* 1. Stealth (Default) */
 .theme-stealth { background-color: #000000; color: #ffffff; }
-.theme-stealth #search-input { background-color: #0a0a0a; border: 1px solid #333; color: #fff; }
+.theme-stealth #search-widget { background-color: #0a0a0a; border: 1px solid #333; }
+.theme-stealth #search-input { color: #fff; }
 
 /* 2. Terminal */
 .theme-terminal { background-color: #050505; color: #00ff00; font-family: 'Courier New', Courier, monospace; }
-.theme-terminal #search-input { background-color: #000; border: 1px solid #005500; color: #00ff00; font-family: inherit; }
-.theme-terminal #search-input:focus { border-color: #00ff00; }
+.theme-terminal #search-widget { background-color: #000; border: 1px solid #005500; }
+.theme-terminal #search-input { color: #00ff00; font-family: inherit; }
+.theme-terminal #search-widget:focus-within { border-color: #00ff00; }
 
 /* 3. Corporate Light */
 .theme-light { background-color: #f4f4f4; color: #111111; }
-.theme-light #search-input { background-color: #ffffff; border: 1px solid #cccccc; color: #111111; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.theme-light #search-widget { background-color: #ffffff; border: 1px solid #cccccc; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.theme-light #search-input { color: #111111; }
 
 /* --- WORKSPACE & WIDGET --- */
 .workspace {
@@ -30,34 +37,38 @@ html, body {
 }
 
 .widget {
-    position: absolute; /* Allows dragging anywhere */
+    position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%); /* Centers it perfectly by default */
+    transform: translate(-50%, -50%);
     width: 600px;
     min-width: 200px;
+    min-height: 54px; /* Gives the box a minimum vertical size */
+    border-radius: 2px;
+    
+    /* Flexbox magic for Vertical Alignment */
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* Default vertical align */
+}
+
+#search-form {
+    width: 100%;
+    display: flex;
 }
 
 #search-input {
     width: 100%;
-    height: 100%;
     padding: 16px 20px;
-    border-radius: 2px;
-    font-size: 1.1rem;
+    background: transparent; /* Makes input invisible, letting widget show */
+    border: none;
     outline: none;
-    transition: border-color 0.2s ease;
-}
-#search-form {
-    height: 100%;
-    width: 100%;
-    display: flex;
+    font-size: 1.1rem;
+    text-align: left; /* Default horizontal align */
 }
 
-/* Fixes vertical resizing by letting the form stretch */
-#search-form {
-    height: 100%;
-    width: 100%;
-    display: flex;
+#search-input::placeholder {
+    color: #444444;
 }
 
 /* --- EDIT MODE (Drag & Resize) --- */
@@ -81,9 +92,8 @@ body.edit-mode .widget {
     border: 1px dashed #666;
     padding: 5px;
     background: rgba(255, 255, 255, 0.05);
-    resize: both; /* Native browser resizing! */
+    resize: both; /* Native browser resizing in all directions */
     overflow: hidden;
-    min-height: 50px;
 }
 
 /* --- SETTINGS PANEL --- */
@@ -97,55 +107,82 @@ body.edit-mode .widget {
     padding: 8px 16px;
     border-radius: 2px;
     cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    z-index: 100;
+}
+
+#settings-btn:hover {
+    border-color: #666666;
+    color: #ffffff;
 }
 
 #settings-panel {
     position: absolute;
     top: 0;
     right: 0;
-    width: 300px;
+    width: 320px;
     height: 100vh;
     background-color: #111;
     border-left: 1px solid #333;
     padding: 20px;
-    transform: translateX(0);
+    transform: translateX(100%);
     transition: transform 0.3s ease;
     color: white;
+    z-index: 999;
 }
 
-#settings-panel.hidden {
-    transform: translateX(100%);
+#settings-panel:not(.hidden) {
+    transform: translateX(0);
 }
 
-.settings-header { display: flex; justify-content: space-between; margin-bottom: 30px; }
+.settings-header { 
+    display: flex; 
+    justify-content: space-between; 
+    margin-bottom: 30px; 
+}
 .settings-header h2 { font-size: 1.2rem; font-weight: normal; }
 #close-settings-btn { background: none; border: none; color: #fff; cursor: pointer; font-size: 1.2rem; }
 
 .settings-group { margin-bottom: 25px; }
 .settings-group h3 { font-size: 0.9rem; color: #888; margin-bottom: 10px; font-weight: normal; }
 
+/* --- THEME BUTTONS --- */
 .theme-buttons { display: flex; flex-direction: column; gap: 8px; }
-.theme-btn { background: #222; border: 1px solid #444; color: #ccc; padding: 10px; cursor: pointer; border-radius: 2px; text-align: left; }
+.theme-btn { 
+    background: #222; 
+    border: 1px solid #444; 
+    color: #ccc; 
+    padding: 10px; 
+    cursor: pointer; 
+    border-radius: 2px; 
+    text-align: left; 
+}
 .theme-btn:hover { border-color: #888; color: #fff; }
 
 .toggle-container { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem;}
 
-/* Text Alignment Buttons */
-.align-buttons { 
-    display: flex; 
-    gap: 8px; 
-}
-.align-btn { 
-    background: #222; 
-    border: 1px solid #444; 
-    color: #ccc; 
-    padding: 8px; 
-    cursor: pointer; 
-    border-radius: 2px; 
-    flex: 1; /* Makes all 3 buttons equal width */
-    text-align: center; 
+/* --- TEXT ALIGN BUTTONS --- */
+.align-buttons { display: flex; gap: 8px; margin-bottom: 8px; }
+.align-btn {
+    background: #222;
+    border: 1px solid #444;
+    color: #888;
+    padding: 6px;
+    cursor: pointer;
+    border-radius: 2px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
 }
 .align-btn:hover { 
     border-color: #888; 
-    color: #fff; 
+    color: #ccc; 
+}
+.align-btn.active {
+    background-color: #444;
+    border-color: #fff;
+    color: #fff;
 }

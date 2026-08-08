@@ -6,6 +6,8 @@ const editModeToggle = document.getElementById('edit-mode-toggle');
 const widget = document.getElementById('search-widget');
 const dragHandle = document.querySelector('.drag-handle');
 const themeButtons = document.querySelectorAll('.theme-btn');
+const searchInput = document.getElementById('search-input');
+const alignButtons = document.querySelectorAll('.align-btn');
 
 // --- Settings Panel Toggle ---
 settingsBtn.addEventListener('click', () => settingsPanel.classList.remove('hidden'));
@@ -15,43 +17,15 @@ closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hi
 themeButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         const theme = e.target.dataset.theme;
-        document.body.className = theme; // Replace body class with chosen theme
-        localStorage.setItem('savedTheme', theme); // Save to local storage
+        document.body.className = theme;
+        localStorage.setItem('savedTheme', theme);
         
-        // Re-apply edit mode if it was active
         if (editModeToggle.checked) document.body.classList.add('edit-mode');
     });
 });
 
-// --- Elements ---
-// (Make sure to add this line near your other 'const' declarations at the top)
-const searchInput = document.getElementById('search-input');
-const alignButtons = document.querySelectorAll('.align-btn');
-
-// --- Text Alignment Logic ---
-alignButtons.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        const alignValue = e.target.dataset.align;
-        
-        // Apply the alignment directly to the search input
-        searchInput.style.textAlign = alignValue;
-        
-        // Save the choice to local storage
-        localStorage.setItem('savedAlign', alignValue);
-    });
-});
-
-// Load saved alignment on boot
-const savedAlign = localStorage.getItem('savedAlign');
-if (savedAlign) {
-    searchInput.style.textAlign = savedAlign;
-}
-
-// Load saved theme on boot
 const savedTheme = localStorage.getItem('savedTheme');
-if (savedTheme) {
-    document.body.className = savedTheme;
-}
+if (savedTheme) document.body.className = savedTheme;
 
 // --- Edit Mode (Drag & Resize) ---
 editModeToggle.addEventListener('change', (e) => {
@@ -59,16 +33,14 @@ editModeToggle.addEventListener('change', (e) => {
         document.body.classList.add('edit-mode');
     } else {
         document.body.classList.remove('edit-mode');
-        // Save size and position when exiting edit mode
         localStorage.setItem('widgetWidth', widget.style.width);
         localStorage.setItem('widgetHeight', widget.style.height);
         localStorage.setItem('widgetTop', widget.style.top);
         localStorage.setItem('widgetLeft', widget.style.left);
-        localStorage.setItem('widgetTransform', widget.style.transform); // Removes the exact centering
+        localStorage.setItem('widgetTransform', widget.style.transform);
     }
 });
 
-// Load saved layout on boot
 const savedWidth = localStorage.getItem('widgetWidth');
 const savedHeight = localStorage.getItem('widgetHeight');
 const savedTop = localStorage.getItem('widgetTop');
@@ -89,28 +61,66 @@ let offsetX, offsetY;
 
 dragHandle.addEventListener('mousedown', (e) => {
     isDragging = true;
-    
-    // Get mouse offset relative to the widget
     const rect = widget.getBoundingClientRect();
     offsetX = e.clientX - rect.left;
     offsetY = e.clientY - rect.top;
-    
-    // Remove the center transform once the user starts dragging it manually
     widget.style.transform = 'none';
 });
 
 document.addEventListener('mousemove', (e) => {
     if (!isDragging) return;
-    
-    // Calculate new position
-    let x = e.clientX - offsetX;
-    let y = e.clientY - offsetY;
-    
-    // Apply position
-    widget.style.left = `${x}px`;
-    widget.style.top = `${y}px`;
+    widget.style.left = `${e.clientX - offsetX}px`;
+    widget.style.top = `${e.clientY - offsetY}px`;
 });
 
 document.addEventListener('mouseup', () => {
     isDragging = false;
 });
+
+// --- Text Alignment Logic ---
+let currentHAlign = localStorage.getItem('savedHAlign') || 'left';
+let currentVAlign = localStorage.getItem('savedVAlign') || 'center';
+
+function applyAlignment() {
+    searchInput.style.textAlign = currentHAlign;
+    
+    widget.style.justifyContent = 
+        currentVAlign === 'top' ? 'flex-start' : 
+        currentVAlign === 'bottom' ? 'flex-end' : 'center';
+
+    alignButtons.forEach(btn => btn.classList.remove('active'));
+    
+    // Safely apply active class if elements exist
+    const hBtn = document.getElementById(`btn-h-${currentHAlign}`);
+    const vBtn = document.getElementById(`btn-v-${currentVAlign}`);
+    if (hBtn) hBtn.classList.add('active');
+    if (vBtn) vBtn.classList.add('active');
+
+    const isJustify = (currentHAlign === 'center' && currentVAlign === 'center');
+    const centerHBtn = document.getElementById('btn-h-center');
+    const centerVBtn = document.getElementById('btn-v-center');
+    
+    if (centerHBtn) centerHBtn.title = isJustify ? 'Justify' : 'Center Horizontal';
+    if (centerVBtn) centerVBtn.title = isJustify ? 'Justify' : 'Center Vertical';
+
+    localStorage.setItem('savedHAlign', currentHAlign);
+    localStorage.setItem('savedVAlign', currentVAlign);
+}
+
+alignButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        const type = e.currentTarget.dataset.type;
+        const val = e.currentTarget.dataset.val;
+
+        if (type === 'h') currentHAlign = val;
+        if (type === 'v') currentVAlign = val;
+
+        applyAlignment();
+    });
+});
+
+widget.addEventListener('click', () => {
+    searchInput.focus();
+});
+
+applyAlignment();
