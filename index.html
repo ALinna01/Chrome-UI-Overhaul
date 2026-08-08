@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>New Tab</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-stealth"> <!-- Default theme -->
+    
+    <main class="workspace" id="workspace">
+        <!-- Our Draggable & Resizable Widget -->
+        <div id="search-widget" class="widget">
+            <div class="drag-handle">DRAG</div>
+            <form id="search-form" action="https://www.google.com/search" method="GET">
+                <input type="text" name="q" id="search-input" placeholder="Search the web..." autocomplete="off">
+            </form>
+        </div>
+    </main>
+
+    <button id="settings-btn">Customize</button>
+
+    <!-- Settings Sidebar -->
+    <aside id="settings-panel" class="hidden">
+        <div class="settings-header">
+            <h2>Settings</h2>
+            <button id="close-settings-btn">✕</button>
+        </div>
+        
+        <div class="settings-group">
+            <h3>Layout Mode</h3>
+            <label class="toggle-container">
+                <input type="checkbox" id="edit-mode-toggle">
+                <span>Enable Drag & Resize</span>
+            </label>
+        </div>
+
+        <div class="settings-group">
+            <h3>Search Bar Themes</h3>
+            <div class="theme-buttons">
+                <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
+                <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
+                <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
+            </div>
+        </div>
+    </aside>
+
+    <script src="script.js"></script>
+</body>
+</html>
