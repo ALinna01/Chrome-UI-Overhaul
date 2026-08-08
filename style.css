@@ -135,3 +135,42 @@ body.edit-mode .widget {
     padding: 10px; cursor: pointer; border-radius: 2px; transition: all 0.2s ease;
 }
 .reset-btn:hover { background: #330a0a; border-color: #ff5555; color: #ffffff; }
+
+/* --- CUSTOM THEME IMPORTER --- */
+.dropzone {
+    border: 1px dashed #444;
+    border-radius: 2px;
+    padding: 20px;
+    text-align: center;
+    color: #888;
+    cursor: pointer;
+    background: #1a1a1a;
+    transition: all 0.2s ease;
+    font-size: 0.85rem;
+}
+
+.dropzone:hover, .dropzone.dragover {
+    border-color: #888;
+    color: #ccc;
+    background: #222;
+}
+
+/* Base class for when a custom .md theme is applied */
+.theme-custom {
+    /* Maps dope.security tokens to our UI, with stealth fallbacks */
+    background-color: var(--color-near-black, var(--surface-void-canvas, #000));
+    color: var(--color-almost-white, #fff);
+    font-family: var(--font-whyte-inktrap, 'Segoe UI');
+}
+.theme-custom #search-widget {
+    background-color: var(--surface-translucent-panel, #111);
+    border: 1px solid var(--color-iron, #333);
+}
+.theme-custom #search-input {
+    color: var(--color-almost-white, #fff);
+    font-family: inherit;
+}
+.theme-custom #search-widget:focus-within {
+    border-color: var(--color-signal-violet, #fff);
+    box-shadow: 0 0 10px rgba(175, 80, 255, 0.2);
+}

@@ -71,15 +71,27 @@
                     </div>
                 </div>
 
-                <div class="sub-group">
-                    <h3>Themes</h3>
-                    <div class="theme-buttons">
-                        <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
-                        <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
-                        <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
-                    </div>
+            </div>
+        </details>
+
+        <!-- Themes Accordion (Now strictly separated) -->
+        <details class="settings-accordion">
+            <summary>Global Themes</summary>
+            <div class="settings-content">
+                <div class="theme-buttons">
+                    <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
+                    <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
+                    <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
                 </div>
 
+                <!-- Markdown File Dropzone -->
+                <div class="sub-group" style="margin-top: 15px;">
+                    <h3>Import Theme (.md)</h3>
+                    <div id="theme-dropzone" class="dropzone">
+                        <span>Click or Drop .md file here</span>
+                        <input type="file" id="theme-file-input" accept=".md" hidden>
+                    </div>
+                </div>
             </div>
         </details>
 

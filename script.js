@@ -147,3 +147,90 @@ resetBtn.addEventListener('click', () => {
     currentVAlign = 'center';
     applyAlignment();
 });
+
+// --- Theme File Importer Logic ---
+const dropzone = document.getElementById('theme-dropzone');
+const fileInput = document.getElementById('theme-file-input');
+
+// 1. Handle Click to upload
+dropzone.addEventListener('click', () => fileInput.click());
+
+// 2. Handle Drag and Drop visuals
+dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('dragover');
+});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+        processMarkdownFile(e.dataTransfer.files[0]);
+    }
+});
+
+// 3. Handle File Input selection
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) {
+        processMarkdownFile(e.target.files[0]);
+    }
+});
+
+function processMarkdownFile(file) {
+    if (!file.name.endsWith('.md')) {
+        alert("Please upload a Markdown (.md) file.");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        const content = evt.target.result;
+        
+        // Use Regex to find the :root { ... } block inside the markdown
+        const cssMatch = content.match(/:root\s*\{([\s\S]*?)\}/);
+        
+        if (cssMatch && cssMatch[1]) {
+            const cssVariables = cssMatch[1];
+            applyCustomTheme(cssVariables);
+            dropzone.querySelector('span').textContent = "Theme Applied!";
+            setTimeout(() => dropzone.querySelector('span').textContent = "Click or Drop .md file here", 3000);
+        } else {
+            alert("Could not find a valid CSS :root block in this Markdown file.");
+        }
+    };
+    reader.readAsText(file);
+}
+
+function applyCustomTheme(cssVariables) {
+    // Look for an existing custom style tag, or create one
+    let styleTag = document.getElementById('custom-md-theme');
+    if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'custom-md-theme';
+        document.head.appendChild(styleTag);
+    }
+    
+    // Inject the extracted variables
+    styleTag.textContent = `:root { ${cssVariables} }`;
+    
+    // Apply the custom theme class to the body
+    document.body.className = 'theme-custom';
+    
+    // Save state
+    localStorage.setItem('savedTheme', 'theme-custom');
+    localStorage.setItem('customThemeCSS', cssVariables);
+}
+
+// 4. Load saved custom theme on boot
+const savedCustomCSS = localStorage.getItem('customThemeCSS');
+if (savedTheme === 'theme-custom' && savedCustomCSS) {
+    applyCustomTheme(savedCustomCSS);
+}
+
+// Update the Reset Button to wipe custom themes
+resetBtn.addEventListener('click', () => {
+    const styleTag = document.getElementById('custom-md-theme');
+    if (styleTag) styleTag.remove();
+    dropzone.querySelector('span').textContent = "Click or Drop .md file here";
+    // ... (rest of your existing reset logic continues here)
+});
