@@ -186,3 +186,20 @@ body.edit-mode .widget {
     border-color: #fff;
     color: #fff;
 }
+/* --- RESET BUTTON --- */
+.reset-btn {
+    width: 100%;
+    background: #1a0505;
+    border: 1px solid #441111;
+    color: #ff5555;
+    padding: 10px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+}
+
+.reset-btn:hover {
+    background: #330a0a;
+    border-color: #ff5555;
+    color: #ffffff;
+}

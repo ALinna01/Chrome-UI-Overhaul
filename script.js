@@ -124,3 +124,30 @@ widget.addEventListener('click', () => {
 });
 
 applyAlignment();
+
+// --- Reset to Defaults Logic ---
+const resetBtn = document.getElementById('reset-btn');
+
+resetBtn.addEventListener('click', () => {
+    // 1. Wipe all saved memory
+    localStorage.clear();
+
+    // 2. Reset Theme to Stealth
+    document.body.className = 'theme-stealth';
+    
+    // 3. Turn off Edit Mode
+    editModeToggle.checked = false;
+    document.body.classList.remove('edit-mode');
+    
+    // 4. Reset Widget Position and Size
+    widget.style.width = '600px';
+    widget.style.height = '54px';
+    widget.style.top = '50%';
+    widget.style.left = '50%';
+    widget.style.transform = 'translate(-50%, -50%)'; // Restores perfect centering
+    
+    // 5. Reset Text Alignment
+    currentHAlign = 'left';
+    currentVAlign = 'center';
+    applyAlignment();
+});
