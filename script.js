@@ -37,6 +37,7 @@ editModeToggle.addEventListener('change', (e) => {
         document.body.classList.remove('edit-mode');
         // Save size and position when exiting edit mode
         localStorage.setItem('widgetWidth', widget.style.width);
+        localStorage.setItem('widgetHeight', widget.style.height);
         localStorage.setItem('widgetTop', widget.style.top);
         localStorage.setItem('widgetLeft', widget.style.left);
         localStorage.setItem('widgetTransform', widget.style.transform); // Removes the exact centering
@@ -45,11 +46,13 @@ editModeToggle.addEventListener('change', (e) => {
 
 // Load saved layout on boot
 const savedWidth = localStorage.getItem('widgetWidth');
+const savedHeight = localStorage.getItem('widgetHeight');
 const savedTop = localStorage.getItem('widgetTop');
 const savedLeft = localStorage.getItem('widgetLeft');
 const savedTransform = localStorage.getItem('widgetTransform');
 
 if (savedWidth) widget.style.width = savedWidth;
+if (savedHeight) widget.style.height = savedHeight;
 if (savedTop) {
     widget.style.top = savedTop;
     widget.style.left = savedLeft;
