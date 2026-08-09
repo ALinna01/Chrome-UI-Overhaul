@@ -66,6 +66,10 @@ const globalGlowToggle = document.getElementById('global-glow-toggle');
 const glowSlider = document.getElementById('glow-slider');
 const glowInput = document.getElementById('glow-input');
 
+// Transparency Elements
+const transparencySlider = document.getElementById('transparency-slider');
+const transparencyInput = document.getElementById('transparency-input');
+
 // Color Pickers & Hex Inputs
 const colorBg = document.getElementById('color-bg');
 const hexBg = document.getElementById('hex-bg');
@@ -890,6 +894,28 @@ function syncPickersToTheme() {
     colorAccent.value = accentHex; hexAccent.value = accentHex;
 }
 
+// --- Transparency Logic ---
+function updateTransparency() {
+    let val = parseInt(transparencySlider.value);
+    if (isNaN(val)) val = 0;
+    if (val > 100) val = 100;
+    if (val < 0) val = 0;
+
+    document.documentElement.style.setProperty('--transparency', `${val}%`);
+    localStorage.setItem('widgetTransparency', val);
+}
+
+transparencySlider.addEventListener('input', (e) => {
+    transparencyInput.value = e.target.value;
+    updateTransparency();
+});
+
+transparencyInput.addEventListener('input', (e) => {
+    transparencySlider.value = e.target.value;
+    updateTransparency();
+});
+
+
 // --- Glow Logic ---
 function applyGlow() {
     if (glowToggle.checked) {
@@ -1365,6 +1391,13 @@ if (savedDim !== null) {
 }
 updateDimmer();
 
+const savedTransparency = localStorage.getItem('widgetTransparency');
+if (savedTransparency !== null) {
+    transparencySlider.value = savedTransparency;
+    transparencyInput.value = savedTransparency;
+}
+updateTransparency();
+
 loadWallpaperDB().then(data => {
     if (data) applyWallpaper(data);
 });
@@ -1405,7 +1438,8 @@ resetBtn.addEventListener('click', () => {
         'widgetTransform', 'scWidth', 'scHeight', 'scTop', 'scLeft', 'scTransform', 
         'glowEnabled', 'globalGlowEnabled', 'glowStrength', 'customPalette', 
         'savedHAlign', 'savedShape', 'menuBtnStyle', 'bmLeft', 'bmWidth', 
-        'gridSize', 'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim'
+        'gridSize', 'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim',
+        'widgetTransparency'
     ];
     
     uiKeys.forEach(key => localStorage.removeItem(key));
@@ -1464,6 +1498,10 @@ resetBtn.addEventListener('click', () => {
     dimmerSlider.value = 0;
     dimmerInput.value = 0;
     updateDimmer();
+
+    transparencySlider.value = 0;
+    transparencyInput.value = 0;
+    updateTransparency();
     
     setTheme('theme-stealth');
     searchInput.value = '';

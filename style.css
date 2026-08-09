@@ -13,6 +13,7 @@
     --glow-strength: 8px;
     --grid-size: 50px;
     --wallpaper-dim: 0;
+    --transparency: 0%;
 }
 
 .theme-stealth {
@@ -91,7 +92,7 @@ body.highlight-center .workspace::after {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: 600px; min-width: 100px; min-height: 54px;
     border-radius: var(--widget-radius, 999px); 
-    background-color: var(--widget-bg);
+    background-color: color-mix(in srgb, transparent var(--transparency), var(--widget-bg));
     border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
     display: flex; flex-direction: column; justify-content: center;
     transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, border-radius 0.3s ease;
@@ -246,9 +247,10 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
     text-decoration: none; color: var(--accent-color); width: 70px; cursor: pointer;
 }
 .shortcut-icon {
-    width: 48px; height: 48px; background: var(--widget-bg); border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    width: 48px; height: 48px; background: color-mix(in srgb, transparent var(--transparency), var(--widget-bg));
+    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
     border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    margin-bottom: 8px; transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    margin-bottom: 8px; transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
 .shortcut-icon img { width: 24px; height: 24px; border-radius: 4px; }
 .shortcut-title {
@@ -263,7 +265,8 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 
 .shortcut-opts {
     position: absolute; top: -5px; right: 5px; opacity: 0;
-    background: var(--widget-bg); border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); border-radius: 50%;
+    background: color-mix(in srgb, transparent var(--transparency), var(--widget-bg)); 
+    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); border-radius: 50%;
     color: var(--accent-color); width: 20px; height: 20px; display: flex;
     align-items: center; justify-content: center; cursor: pointer; transition: opacity 0.2s; z-index: 20;
 }
@@ -380,13 +383,13 @@ body.global-glow-enabled .bookmark-item:hover {
 
 /* Controls & Buttons */
 .glow-controls { display: flex; gap: 12px; align-items: center; }
-#glow-slider, #dimmer-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
-#glow-slider:hover, #dimmer-slider:hover { opacity: 1; }
-#glow-input, #dimmer-input {
+#glow-slider, #dimmer-slider, #transparency-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
+#glow-slider:hover, #dimmer-slider:hover, #transparency-slider:hover { opacity: 1; }
+#glow-input, #dimmer-input, #transparency-input {
     width: 50px; background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
     color: var(--accent-color); padding: 4px; border-radius: 4px; text-align: center; outline: none; font-size: 0.85rem;
 }
-#glow-input:focus, #dimmer-input:focus { border-color: var(--accent-color); }
+#glow-input:focus, #dimmer-input:focus, #transparency-input:focus { border-color: var(--accent-color); }
 
 .theme-buttons { display: flex; flex-direction: column; gap: 8px; }
 .theme-btn { 
@@ -455,13 +458,15 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid color-mix(in srgb,
 }
 body.edit-mode .drag-handle { display: block; }
 body.edit-mode .widget {
-    border: 1px dashed var(--accent-color); padding: 5px; background: color-mix(in srgb, var(--accent-color) 5%, transparent);
+    border: 1px dashed var(--accent-color); padding: 5px; 
+    background: color-mix(in srgb, transparent var(--transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     resize: both; overflow: hidden;
 }
 
 /* Edit Mode Shortcuts Wrapper (Now Resizable) */
 body.edit-mode .shortcuts-wrapper {
-    border: 1px dashed var(--accent-color); background: color-mix(in srgb, var(--accent-color) 5%, transparent);
+    border: 1px dashed var(--accent-color); 
+    background: color-mix(in srgb, transparent var(--transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     border-radius: 8px; padding-top: 25px; padding-left: 10px; padding-right: 10px; padding-bottom: 10px;
     resize: both; 
     overflow: hidden; 
