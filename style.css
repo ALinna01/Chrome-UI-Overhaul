@@ -12,6 +12,7 @@
     --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     --glow-strength: 8px;
     --grid-size: 50px;
+    --wallpaper-dim: 0;
 }
 
 .theme-stealth {
@@ -47,10 +48,26 @@ html, body {
 }
 
 /* --- WORKSPACE & GRID OVERLAYS --- */
-.workspace { position: relative; width: 100%; height: 100%; }
+.workspace { position: relative; width: 100%; height: 100%; z-index: 1; }
 
 body.show-grid .workspace { background-color: var(--bg-color); }
 
+/* Custom Wallpaper Engine */
+#wallpaper-layer, #wallpaper-dimmer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+}
+#wallpaper-layer {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+#wallpaper-dimmer {
+    background-color: var(--bg-color);
+    opacity: var(--wallpaper-dim);
+    transition: opacity 0.2s ease, background-color 0.3s ease;
+}
+
+/* Grid lines sit above wallpaper */
 body.show-grid .workspace::before {
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background-image: 
@@ -58,7 +75,7 @@ body.show-grid .workspace::before {
         linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--accent-color) calc(50% - 0.5px), var(--accent-color) calc(50% + 0.5px), transparent calc(50% + 0.5px));
     background-size: var(--grid-size) var(--grid-size);
     background-position: center center;
-    opacity: 0.08;
+    opacity: 0.08; z-index: 1;
 }
 
 body.highlight-center .workspace::after {
@@ -66,8 +83,7 @@ body.highlight-center .workspace::after {
     background: 
         linear-gradient(to right, transparent calc(50% - 1px), var(--accent-color) calc(50% - 1px), var(--accent-color) calc(50% + 1px), transparent calc(50% + 1px)),
         linear-gradient(to bottom, transparent calc(50% - 1px), var(--accent-color) calc(50% - 1px), var(--accent-color) calc(50% + 1px), transparent calc(50% + 1px));
-    opacity: 0.3;
-    z-index: 2;
+    opacity: 0.3; z-index: 2;
 }
 
 /* --- WIDGET --- */
@@ -215,10 +231,13 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 .bookmark-item:hover .remove-bm { opacity: 0.4; }
 .remove-bm:hover { opacity: 1 !important; color: #ff5555; }
 
-/* --- SHORTCUTS GRID --- */
-.shortcuts-grid {
+/* --- SHORTCUTS CONTAINER --- */
+.shortcuts-wrapper {
     position: absolute; top: calc(50% + 100px); left: 50%; transform: translateX(-50%);
-    display: flex; gap: 20px; z-index: 15; flex-wrap: wrap; justify-content: center; max-width: 800px;
+    z-index: 15; max-width: 800px;
+}
+.shortcuts-grid {
+    display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
 }
 .shortcut-item {
     position: relative; display: flex; flex-direction: column; align-items: center;
@@ -359,13 +378,13 @@ body.global-glow-enabled .bookmark-item:hover {
 
 /* Controls & Buttons */
 .glow-controls { display: flex; gap: 12px; align-items: center; }
-#glow-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
-#glow-slider:hover { opacity: 1; }
-#glow-input {
+#glow-slider, #dimmer-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
+#glow-slider:hover, #dimmer-slider:hover { opacity: 1; }
+#glow-input, #dimmer-input {
     width: 50px; background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
     color: var(--accent-color); padding: 4px; border-radius: 4px; text-align: center; outline: none; font-size: 0.85rem;
 }
-#glow-input:focus { border-color: var(--accent-color); }
+#glow-input:focus, #dimmer-input:focus { border-color: var(--accent-color); }
 
 .theme-buttons { display: flex; flex-direction: column; gap: 8px; }
 .theme-btn { 
@@ -436,4 +455,13 @@ body.edit-mode .drag-handle { display: block; }
 body.edit-mode .widget {
     border: 1px dashed var(--accent-color); padding: 5px; background: color-mix(in srgb, var(--accent-color) 5%, transparent);
     resize: both; overflow: hidden;
+}
+
+/* Edit Mode Shortcuts Wrapper */
+body.edit-mode .shortcuts-wrapper {
+    border: 1px dashed var(--accent-color); background: color-mix(in srgb, var(--accent-color) 5%, transparent);
+    border-radius: 8px; padding-top: 25px; padding-left: 10px; padding-right: 10px; padding-bottom: 10px;
+}
+body.edit-mode .shortcuts-wrapper .drag-handle {
+    position: absolute; top: 0; left: 0; right: 0; border-top-left-radius: 8px; border-top-right-radius: 8px;
 }

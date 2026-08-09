@@ -12,7 +12,9 @@ const alignButtons = document.querySelectorAll('.align-btn');
 const shapeButtons = document.querySelectorAll('.shape-btn');
 const resetBtn = document.getElementById('reset-btn');
 const paletteButtons = document.querySelectorAll('.palette-btn');
-const shortcutsContainer = document.getElementById('shortcuts-container');
+const shortcutsWrapper = document.getElementById('shortcuts-wrapper');
+const shortcutsGrid = document.getElementById('shortcuts-grid');
+const scDragHandle = document.getElementById('sc-drag-handle');
 const bookmarksBar = document.getElementById('bookmarks-bar'); 
 const menuBtnStyles = document.querySelectorAll('#menu-btn-styles .shape-btn');
 
@@ -171,7 +173,7 @@ function saveAppDrawer() {
 }
 
 function renderShortcuts() {
-    shortcutsContainer.innerHTML = '';
+    shortcutsGrid.innerHTML = '';
     
     customShortcuts.forEach((sc, index) => {
         const a = document.createElement('a');
@@ -225,7 +227,7 @@ function renderShortcuts() {
         a.appendChild(title);
         a.appendChild(optsBtn);
         a.appendChild(menu);
-        shortcutsContainer.appendChild(a);
+        shortcutsGrid.appendChild(a);
     });
 
     const addBtn = document.createElement('div');
@@ -248,7 +250,7 @@ function renderShortcuts() {
         openShortcutModal(-1, 'main');
     });
     
-    shortcutsContainer.appendChild(addBtn);
+    shortcutsGrid.appendChild(addBtn);
 }
 
 function renderAppDrawer() {
@@ -751,7 +753,7 @@ const menuBtnIconMap = {
     'pen': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
     'gear': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>',
     'sliders': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>',
-    'palette': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
+    'palette': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
 };
 
 function applyMenuBtnStyle(style) {
@@ -1032,14 +1034,22 @@ editModeToggle.addEventListener('change', (e) => {
         document.body.classList.add('edit-mode');
     } else {
         document.body.classList.remove('edit-mode');
+        
+        // Save Search Widget position
         localStorage.setItem('widgetWidth', widget.style.width);
         localStorage.setItem('widgetHeight', widget.style.height);
         localStorage.setItem('widgetTop', widget.style.top);
         localStorage.setItem('widgetLeft', widget.style.left);
         localStorage.setItem('widgetTransform', widget.style.transform);
+        
+        // Save Shortcuts Container position
+        localStorage.setItem('scTop', shortcutsWrapper.style.top);
+        localStorage.setItem('scLeft', shortcutsWrapper.style.left);
+        localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
     }
 });
 
+// Search Widget Drag Logic
 let isDragging = false;
 let startX, startY;
 let initialWidgetLeft, initialWidgetTop;
@@ -1047,12 +1057,10 @@ let initialWidgetLeft, initialWidgetTop;
 dragHandle.addEventListener('mousedown', (e) => {
     isDragging = true;
     const rect = widget.getBoundingClientRect();
-    
     startX = e.clientX;
     startY = e.clientY;
     
     widget.style.transform = 'none'; 
-    
     initialWidgetLeft = rect.left;
     initialWidgetTop = rect.top;
     
@@ -1063,40 +1071,88 @@ dragHandle.addEventListener('mousedown', (e) => {
     e.stopPropagation();
 });
 
+// Shortcuts Container Drag Logic
+let isDraggingSc = false;
+let scStartX, scStartY;
+let initialScLeft, initialScTop;
+
+scDragHandle.addEventListener('mousedown', (e) => {
+    isDraggingSc = true;
+    const rect = shortcutsWrapper.getBoundingClientRect();
+    scStartX = e.clientX;
+    scStartY = e.clientY;
+    
+    shortcutsWrapper.style.transform = 'none'; 
+    initialScLeft = rect.left;
+    initialScTop = rect.top;
+    
+    shortcutsWrapper.style.left = `${initialScLeft}px`;
+    shortcutsWrapper.style.top = `${initialScTop}px`;
+    
+    document.body.style.userSelect = 'none';
+    e.stopPropagation();
+});
+
 document.addEventListener('mousemove', (e) => {
-    if (!isDragging) return;
-    
-    let dx = e.clientX - startX;
-    let dy = e.clientY - startY;
-    
-    let targetLeft = initialWidgetLeft + dx;
-    let targetTop = initialWidgetTop + dy;
-    
-    if (snapToggle && snapToggle.checked) {
-        let widgetWidth = widget.offsetWidth;
-        let widgetHeight = widget.offsetHeight;
+    // Search Widget
+    if (isDragging) {
+        let dx = e.clientX - startX;
+        let dy = e.clientY - startY;
+        let targetLeft = initialWidgetLeft + dx;
+        let targetTop = initialWidgetTop + dy;
         
-        let currentCenterX = targetLeft + (widgetWidth / 2);
-        let currentCenterY = targetTop + (widgetHeight / 2);
+        if (snapToggle && snapToggle.checked) {
+            let widgetWidth = widget.offsetWidth;
+            let widgetHeight = widget.offsetHeight;
+            let currentCenterX = targetLeft + (widgetWidth / 2);
+            let currentCenterY = targetTop + (widgetHeight / 2);
+            let screenCenterX = window.innerWidth / 2;
+            let screenCenterY = window.innerHeight / 2;
+            let relX = currentCenterX - screenCenterX;
+            let relY = currentCenterY - screenCenterY;
+            
+            let snappedRelX = Math.round(relX / gridSize) * gridSize;
+            let snappedRelY = Math.round(relY / gridSize) * gridSize;
+            let snappedCenterX = screenCenterX + snappedRelX;
+            let snappedCenterY = screenCenterY + snappedRelY;
+            
+            targetLeft = snappedCenterX - (widgetWidth / 2);
+            targetTop = snappedCenterY - (widgetHeight / 2);
+        }
         
-        let screenCenterX = window.innerWidth / 2;
-        let screenCenterY = window.innerHeight / 2;
-        
-        let relX = currentCenterX - screenCenterX;
-        let relY = currentCenterY - screenCenterY;
-        
-        let snappedRelX = Math.round(relX / gridSize) * gridSize;
-        let snappedRelY = Math.round(relY / gridSize) * gridSize;
-        
-        let snappedCenterX = screenCenterX + snappedRelX;
-        let snappedCenterY = screenCenterY + snappedRelY;
-        
-        targetLeft = snappedCenterX - (widgetWidth / 2);
-        targetTop = snappedCenterY - (widgetHeight / 2);
+        widget.style.left = `${targetLeft}px`;
+        widget.style.top = `${targetTop}px`;
     }
-    
-    widget.style.left = `${targetLeft}px`;
-    widget.style.top = `${targetTop}px`;
+
+    // Shortcuts Wrapper
+    if (isDraggingSc) {
+        let dx = e.clientX - scStartX;
+        let dy = e.clientY - scStartY;
+        let targetLeft = initialScLeft + dx;
+        let targetTop = initialScTop + dy;
+        
+        if (snapToggle && snapToggle.checked) {
+            let scWidth = shortcutsWrapper.offsetWidth;
+            let scHeight = shortcutsWrapper.offsetHeight;
+            let currentCenterX = targetLeft + (scWidth / 2);
+            let currentCenterY = targetTop + (scHeight / 2);
+            let screenCenterX = window.innerWidth / 2;
+            let screenCenterY = window.innerHeight / 2;
+            let relX = currentCenterX - screenCenterX;
+            let relY = currentCenterY - screenCenterY;
+            
+            let snappedRelX = Math.round(relX / gridSize) * gridSize;
+            let snappedRelY = Math.round(relY / gridSize) * gridSize;
+            let snappedCenterX = screenCenterX + snappedRelX;
+            let snappedCenterY = screenCenterY + snappedRelY;
+            
+            targetLeft = snappedCenterX - (scWidth / 2);
+            targetTop = snappedCenterY - (scHeight / 2);
+        }
+        
+        shortcutsWrapper.style.left = `${targetLeft}px`;
+        shortcutsWrapper.style.top = `${targetTop}px`;
+    }
 });
 
 document.addEventListener('mouseup', () => {
@@ -1108,6 +1164,13 @@ document.addEventListener('mouseup', () => {
         localStorage.setItem('widgetTop', widget.style.top);
         localStorage.setItem('widgetLeft', widget.style.left);
         localStorage.setItem('widgetTransform', widget.style.transform);
+    }
+    if (isDraggingSc) {
+        isDraggingSc = false;
+        document.body.style.userSelect = '';
+        localStorage.setItem('scTop', shortcutsWrapper.style.top);
+        localStorage.setItem('scLeft', shortcutsWrapper.style.left);
+        localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
     }
 });
 
@@ -1141,7 +1204,107 @@ alignButtons.forEach(btn => {
 
 widget.addEventListener('click', () => searchInput.focus());
 
+
+// --- WALLPAPER & INDEXED DB LOGIC ---
+const dbName = "NewTabWorkspaceDB";
+const storeName = "wallpapers";
+
+// Simple IDB Wrapper
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(dbName, 1);
+        request.onupgradeneeded = (e) => {
+            e.target.result.createObjectStore(storeName);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function saveWallpaperDB(base64Data) {
+    const db = await openDB();
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).put(base64Data, "bgImage");
+    return new Promise(resolve => tx.oncomplete = resolve);
+}
+
+async function loadWallpaperDB() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const request = tx.objectStore(storeName).get("bgImage");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function removeWallpaperDB() {
+    const db = await openDB();
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).delete("bgImage");
+    return new Promise(resolve => tx.oncomplete = resolve);
+}
+
+const wpFileInput = document.getElementById('wp-file-input');
+const uploadWpBtn = document.getElementById('upload-wp-btn');
+const removeWpBtn = document.getElementById('remove-wp-btn');
+const dimmerSlider = document.getElementById('dimmer-slider');
+const dimmerInput = document.getElementById('dimmer-input');
+const wpLayer = document.getElementById('wallpaper-layer');
+
+function applyWallpaper(dataUrl) {
+    wpLayer.style.backgroundImage = `url(${dataUrl})`;
+    removeWpBtn.classList.remove('hidden');
+    uploadWpBtn.classList.add('hidden');
+}
+
+uploadWpBtn.addEventListener('click', () => wpFileInput.click());
+
+wpFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+        const base64 = event.target.result;
+        applyWallpaper(base64);
+        await saveWallpaperDB(base64);
+    };
+    reader.readAsDataURL(file);
+});
+
+removeWpBtn.addEventListener('click', async () => {
+    await removeWallpaperDB();
+    wpLayer.style.backgroundImage = 'none';
+    removeWpBtn.classList.add('hidden');
+    uploadWpBtn.classList.remove('hidden');
+});
+
+// Wallpaper Dimmer Control
+function updateDimmer() {
+    let val = parseInt(dimmerSlider.value);
+    if (isNaN(val)) val = 0;
+    if (val > 100) val = 100;
+    if (val < 0) val = 0;
+    
+    document.documentElement.style.setProperty('--wallpaper-dim', (val / 100).toFixed(2));
+    localStorage.setItem('wallpaperDim', val);
+}
+
+dimmerSlider.addEventListener('input', (e) => {
+    dimmerInput.value = e.target.value;
+    updateDimmer();
+});
+
+dimmerInput.addEventListener('input', (e) => {
+    dimmerSlider.value = e.target.value;
+    updateDimmer();
+});
+
+
 // --- Load Saved Data on Boot ---
+
+// Load Search Widget Position
 const savedWidth = localStorage.getItem('widgetWidth');
 const savedHeight = localStorage.getItem('widgetHeight');
 const savedTop = localStorage.getItem('widgetTop');
@@ -1154,6 +1317,17 @@ if (savedTop) {
     widget.style.top = savedTop;
     widget.style.left = savedLeft;
     widget.style.transform = savedTransform || 'none'; 
+}
+
+// Load Shortcuts Container Position
+const savedScTop = localStorage.getItem('scTop');
+const savedScLeft = localStorage.getItem('scLeft');
+const savedScTransform = localStorage.getItem('scTransform');
+
+if (savedScTop) {
+    shortcutsWrapper.style.top = savedScTop;
+    shortcutsWrapper.style.left = savedScLeft;
+    shortcutsWrapper.style.transform = savedScTransform || 'none';
 }
 
 const savedGlowEnabled = localStorage.getItem('glowEnabled');
@@ -1175,6 +1349,17 @@ if (savedGlowStrength !== null) {
     glowSlider.value = savedGlowStrength;
     glowInput.value = savedGlowStrength;
 }
+
+const savedDim = localStorage.getItem('wallpaperDim');
+if (savedDim !== null) {
+    dimmerSlider.value = savedDim;
+    dimmerInput.value = savedDim;
+}
+updateDimmer();
+
+loadWallpaperDB().then(data => {
+    if (data) applyWallpaper(data);
+});
 
 const savedMenuBtnStyle = localStorage.getItem('menuBtnStyle') || 'pen';
 applyMenuBtnStyle(savedMenuBtnStyle);
@@ -1204,13 +1389,15 @@ if (savedPalette) {
     setTimeout(syncPickersToTheme, 50);
 }
 
+
 // --- Isolated Reset Logic ---
 resetBtn.addEventListener('click', () => {
     const uiKeys = [
         'savedTheme', 'widgetWidth', 'widgetHeight', 'widgetTop', 'widgetLeft', 
-        'widgetTransform', 'glowEnabled', 'globalGlowEnabled', 'glowStrength', 
-        'customPalette', 'savedHAlign', 'savedShape', 'menuBtnStyle', 
-        'bmLeft', 'bmWidth', 'gridSize', 'showGrid', 'snapGrid', 'centerLines'
+        'widgetTransform', 'scTop', 'scLeft', 'scTransform', 'glowEnabled', 
+        'globalGlowEnabled', 'glowStrength', 'customPalette', 'savedHAlign', 
+        'savedShape', 'menuBtnStyle', 'bmLeft', 'bmWidth', 'gridSize', 
+        'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim'
     ];
     
     uiKeys.forEach(key => localStorage.removeItem(key));
@@ -1231,11 +1418,17 @@ resetBtn.addEventListener('click', () => {
     
     document.body.classList.remove('edit-mode', 'show-grid', 'highlight-center');
     
+    // Reset Search Widget position
     widget.style.width = '600px';
     widget.style.height = '54px';
     widget.style.top = '50%';
     widget.style.left = '50%';
     widget.style.transform = 'translate(-50%, -50%)';
+    
+    // Reset Shortcuts Container position
+    shortcutsWrapper.style.top = 'calc(50% + 100px)';
+    shortcutsWrapper.style.left = '50%';
+    shortcutsWrapper.style.transform = 'translate(-50%, 0)';
     
     gridSize = 50;
     updateGridSize(50);
@@ -1257,6 +1450,10 @@ resetBtn.addEventListener('click', () => {
     glowSlider.value = 8;
     glowInput.value = 8;
     applyGlow();
+    
+    dimmerSlider.value = 0;
+    dimmerInput.value = 0;
+    updateDimmer();
     
     setTheme('theme-stealth');
     searchInput.value = '';

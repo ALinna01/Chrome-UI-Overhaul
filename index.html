@@ -8,6 +8,10 @@
 <body class="preload theme-stealth glow-enabled">
     
     <main class="workspace" id="workspace">
+        <!-- WALLPAPER LAYERS -->
+        <div id="wallpaper-layer"></div>
+        <div id="wallpaper-dimmer"></div>
+
         <!-- TOP BAR: Left Menu, Bookmarks, Right Settings & Google Apps -->
         <header class="top-bar">
             <div class="left-menu">
@@ -117,7 +121,10 @@
         </div>
         
         <!-- Shortcuts Container -->
-        <div id="shortcuts-container" class="shortcuts-grid"></div>
+        <div id="shortcuts-wrapper" class="shortcuts-wrapper">
+            <div class="drag-handle" id="sc-drag-handle">DRAG</div>
+            <div id="shortcuts-grid" class="shortcuts-grid"></div>
+        </div>
     </main>
 
     <!-- Floating Customize Button -->
@@ -279,11 +286,30 @@
 
         <details class="settings-accordion">
             <summary>
-                Global Themes & Colors
+                Wallpaper & Themes
                 <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
             </summary>
             <div class="settings-content">
+                
+                <!-- NEW WALLPAPER SECTION -->
                 <div class="sub-group">
+                    <h3>Custom Wallpaper</h3>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <button id="upload-wp-btn" class="modal-btn secondary" style="width: 100%; border-style: dashed;">Upload Image / GIF</button>
+                        <input type="file" id="wp-file-input" accept="image/png, image/jpeg, image/gif, image/webp, image/avif, image/svg+xml" class="hidden">
+                        <button id="remove-wp-btn" class="modal-btn secondary hidden" style="width: 100%; border-color: color-mix(in srgb, #ff4444 30%, transparent); color: #ff4444;">Remove Wallpaper</button>
+                    </div>
+                    
+                    <div style="margin-top: 15px;">
+                        <label class="color-label" style="display: block; margin-bottom: 6px;">Background Dimmer</label>
+                        <div class="glow-controls">
+                            <input type="range" id="dimmer-slider" min="0" max="100" value="0">
+                            <input type="number" id="dimmer-input" min="0" max="100" value="0">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sub-group" style="margin-top: 15px;">
                     <h3>Base Theme</h3>
                     <div class="theme-buttons">
                         <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
