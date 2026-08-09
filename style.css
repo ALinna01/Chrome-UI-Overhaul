@@ -403,18 +403,33 @@ body.global-glow-enabled .bookmark-item:hover { box-shadow: 0 0 calc(var(--glow-
 }
 .palette-btn:hover { transform: scale(1.1); border-color: var(--accent-color); }
 
+/* --- CUSTOM COLOR PALETTE UI FIXES --- */
 .color-picker-group { display: flex; flex-direction: column; gap: 10px; }
-.color-picker-group label {
+
+.color-input-wrapper {
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 0.9rem; color: var(--accent-color); background: var(--bg-color); padding: 8px 12px;
-    border: 1px solid var(--border-color); border-radius: 2px;
+    font-size: 0.9rem; color: var(--accent-color); background: var(--bg-color); 
+    padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 4px;
 }
+
+.color-label { opacity: 0.9; }
+
+.hex-input-group { display: flex; align-items: center; gap: 8px; }
+
+.hex-input {
+    background: transparent; border: none; color: var(--accent-color);
+    font-size: 0.85rem; width: 65px; text-align: right; text-transform: uppercase;
+    outline: none; font-family: monospace; opacity: 0.8; transition: opacity 0.2s;
+}
+.hex-input:focus { opacity: 1; }
+
+/* Swatch Circle Override */
 input[type="color"] {
-    -webkit-appearance: none; border: none; width: 24px; height: 24px;
-    border-radius: 2px; cursor: pointer; background: transparent; padding: 0;
+    -webkit-appearance: none; border: none; width: 22px; height: 22px;
+    border-radius: 50%; cursor: pointer; background: transparent; padding: 0;
 }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border-color); border-radius: 2px; }
+input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border-color); border-radius: 50%; }
 
 .settings-footer { margin-top: auto; padding-top: 20px; }
 .reset-btn {

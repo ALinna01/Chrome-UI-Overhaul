@@ -274,20 +274,47 @@
                 <div class="sub-group" style="margin-top: 15px;">
                     <h3>Preset Palettes</h3>
                     <div class="palette-grid">
-                        <button class="palette-btn" data-bg="#0B0C10" data-widget="#1E1E24" data-accent="#66FCF1" style="--swatch-bg: #0B0C10; --swatch-accent: #66FCF1;" title="Midnight Neon"></button>
-                        <button class="palette-btn" data-bg="#2C363F" data-widget="#3E4A56" data-accent="#D6ED17" style="--swatch-bg: #2C363F; --swatch-accent: #D6ED17;" title="Nordic Forest"></button>
+                        <!-- Row 1: Light Themes -->
+                        <button class="palette-btn" data-bg="#F9FAFB" data-widget="#FFFFFF" data-accent="#2563EB" style="--swatch-bg: #F9FAFB; --swatch-accent: #2563EB;" title="Modern SaaS"></button>
+                        <button class="palette-btn" data-bg="#ECFDF5" data-widget="#FFFFFF" data-accent="#10B981" style="--swatch-bg: #ECFDF5; --swatch-accent: #10B981;" title="Matcha"></button>
                         <button class="palette-btn" data-bg="#F4F1DE" data-widget="#FFFFFF" data-accent="#E07A5F" style="--swatch-bg: #F4F1DE; --swatch-accent: #E07A5F;" title="Tokyo Pastel"></button>
-                        <button class="palette-btn" data-bg="#1A1A24" data-widget="#272736" data-accent="#F95959" style="--swatch-bg: #1A1A24; --swatch-accent: #F95959;" title="Deep Crimson"></button>
-                        <button class="palette-btn" data-bg="#222831" data-widget="#393E46" data-accent="#FFD369" style="--swatch-bg: #222831; --swatch-accent: #FFD369;" title="Retro Wave"></button>
+                        <button class="palette-btn" data-bg="#FDF6E3" data-widget="#EEE8D5" data-accent="#B58900" style="--swatch-bg: #FDF6E3; --swatch-accent: #B58900;" title="Solarized Light"></button>
+                        <button class="palette-btn" data-bg="#FFF0F5" data-widget="#FFFFFF" data-accent="#E63946" style="--swatch-bg: #FFF0F5; --swatch-accent: #E63946;" title="Rose Quartz"></button>
+                        <button class="palette-btn" data-bg="#F0F4F8" data-widget="#FFFFFF" data-accent="#0E7490" style="--swatch-bg: #F0F4F8; --swatch-accent: #0E7490;" title="Glacier"></button>
+                        
+                        <!-- Row 2: Dark Themes -->
+                        <button class="palette-btn" data-bg="#2E3440" data-widget="#3B4252" data-accent="#88C0D0" style="--swatch-bg: #2E3440; --swatch-accent: #88C0D0;" title="Nord"></button>
+                        <button class="palette-btn" data-bg="#282828" data-widget="#3C3836" data-accent="#FE8019" style="--swatch-bg: #282828; --swatch-accent: #FE8019;" title="Gruvbox"></button>
+                        <button class="palette-btn" data-bg="#282A36" data-widget="#44475A" data-accent="#BD93F9" style="--swatch-bg: #282A36; --swatch-accent: #BD93F9;" title="Dracula"></button>
+                        <button class="palette-btn" data-bg="#2A1B3D" data-widget="#44318D" data-accent="#E98074" style="--swatch-bg: #2A1B3D; --swatch-accent: #E98074;" title="Synthwave Sunset"></button>
+                        <button class="palette-btn" data-bg="#0B0C10" data-widget="#1E1E24" data-accent="#66FCF1" style="--swatch-bg: #0B0C10; --swatch-accent: #66FCF1;" title="Midnight Neon"></button>
                         <button class="palette-btn" data-bg="#091921" data-widget="#152A38" data-accent="#FF2E63" style="--swatch-bg: #091921; --swatch-accent: #FF2E63;" title="Outrun Purp"></button>
                     </div>
                 </div>
                 <div class="sub-group" style="margin-top: 15px;">
                     <h3>Custom Palette</h3>
                     <div class="color-picker-group">
-                        <label><span>Background</span><input type="color" id="color-bg" value="#000000"></label>
-                        <label><span>Search Bar & Menus</span><input type="color" id="color-widget" value="#0a0a0a"></label>
-                        <label><span>Text & Accent</span><input type="color" id="color-accent" value="#ffffff"></label>
+                        <div class="color-input-wrapper">
+                            <span class="color-label">Background</span>
+                            <div class="hex-input-group">
+                                <input type="color" id="color-bg" value="#000000" title="Color Picker">
+                                <input type="text" id="hex-bg" class="hex-input" value="#000000" maxlength="7" spellcheck="false">
+                            </div>
+                        </div>
+                        <div class="color-input-wrapper">
+                            <span class="color-label">Search Bar & Menus</span>
+                            <div class="hex-input-group">
+                                <input type="color" id="color-widget" value="#0a0a0a" title="Color Picker">
+                                <input type="text" id="hex-widget" class="hex-input" value="#0a0a0a" maxlength="7" spellcheck="false">
+                            </div>
+                        </div>
+                        <div class="color-input-wrapper">
+                            <span class="color-label">Text & Accent</span>
+                            <div class="hex-input-group">
+                                <input type="color" id="color-accent" value="#ffffff" title="Color Picker">
+                                <input type="text" id="hex-accent" class="hex-input" value="#ffffff" maxlength="7" spellcheck="false">
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

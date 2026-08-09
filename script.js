@@ -64,10 +64,13 @@ const globalGlowToggle = document.getElementById('global-glow-toggle');
 const glowSlider = document.getElementById('glow-slider');
 const glowInput = document.getElementById('glow-input');
 
-// Color Pickers
+// Color Pickers & Hex Inputs
 const colorBg = document.getElementById('color-bg');
+const hexBg = document.getElementById('hex-bg');
 const colorWidget = document.getElementById('color-widget');
+const hexWidget = document.getElementById('hex-widget');
 const colorAccent = document.getElementById('color-accent');
+const hexAccent = document.getElementById('hex-accent');
 
 // --- Helper: Exact Min Width Calc ---
 function getAbsoluteMinBookmarksWidth() {
@@ -88,12 +91,10 @@ if (voiceBtn) {
 
         voiceBtn.addEventListener('click', () => {
             if (isListening) {
-                // If it's already on, kill the process
                 recognition.abort();
                 voiceBtn.classList.remove('listening');
                 isListening = false;
             } else {
-                // If it's off, start listening
                 voiceBtn.classList.add('listening');
                 recognition.start();
                 isListening = true;
@@ -106,7 +107,6 @@ if (voiceBtn) {
             searchForm.submit();
         };
 
-        // Reset state automatically if the microphone times out or finishes
         recognition.onend = () => {
             voiceBtn.classList.remove('listening');
             isListening = false;
@@ -818,15 +818,51 @@ function updatePalette() {
     localStorage.setItem('customPalette', JSON.stringify(palette));
 }
 
-colorBg.addEventListener('input', updatePalette);
-colorWidget.addEventListener('input', updatePalette);
-colorAccent.addEventListener('input', updatePalette);
+// Sync text input when native picker is used
+colorBg.addEventListener('input', (e) => { hexBg.value = e.target.value; updatePalette(); });
+colorWidget.addEventListener('input', (e) => { hexWidget.value = e.target.value; updatePalette(); });
+colorAccent.addEventListener('input', (e) => { hexAccent.value = e.target.value; updatePalette(); });
+
+// Hex Validation & Syncing
+function isValidHex(hex) {
+    return /^#([0-9A-F]{3}){1,2}$/i.test(hex);
+}
+
+[ [hexBg, colorBg], [hexWidget, colorWidget], [hexAccent, colorAccent] ].forEach(([hexIn, colIn]) => {
+    hexIn.addEventListener('input', (e) => {
+        let val = e.target.value.trim();
+        if (!val.startsWith('#')) val = '#' + val;
+        e.target.value = val;
+        
+        if (isValidHex(val)) {
+            // Expand 3-char hex to 6-char so the native picker can read it properly
+            colIn.value = val.length === 4 ? 
+                '#' + val[1]+val[1] + val[2]+val[2] + val[3]+val[3] : val;
+            updatePalette();
+        }
+    });
+    
+    // Auto-correct formatting on blur
+    hexIn.addEventListener('blur', (e) => {
+        if(isValidHex(e.target.value)) {
+            e.target.value = colIn.value; 
+        } else {
+            e.target.value = colIn.value; // Revert to last valid color if broken
+        }
+    });
+});
 
 paletteButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         colorBg.value = e.currentTarget.dataset.bg;
+        hexBg.value = e.currentTarget.dataset.bg;
+        
         colorWidget.value = e.currentTarget.dataset.widget;
+        hexWidget.value = e.currentTarget.dataset.widget;
+        
         colorAccent.value = e.currentTarget.dataset.accent;
+        hexAccent.value = e.currentTarget.dataset.accent;
+        
         updatePalette();
     });
 });
@@ -843,9 +879,13 @@ function rgbToHex(rgb) {
 
 function syncPickersToTheme() {
     const styles = getComputedStyle(document.body);
-    colorBg.value = rgbToHex(styles.getPropertyValue('--bg-color').trim());
-    colorWidget.value = rgbToHex(styles.getPropertyValue('--widget-bg').trim());
-    colorAccent.value = rgbToHex(styles.getPropertyValue('--accent-color').trim());
+    const bgHex = rgbToHex(styles.getPropertyValue('--bg-color').trim());
+    const widgetHex = rgbToHex(styles.getPropertyValue('--widget-bg').trim());
+    const accentHex = rgbToHex(styles.getPropertyValue('--accent-color').trim());
+
+    colorBg.value = bgHex; hexBg.value = bgHex;
+    colorWidget.value = widgetHex; hexWidget.value = widgetHex;
+    colorAccent.value = accentHex; hexAccent.value = accentHex;
 }
 
 // --- Glow Logic ---
@@ -1156,9 +1196,9 @@ if (globalGlowToggle.checked) document.body.classList.add('global-glow-enabled')
 const savedPalette = localStorage.getItem('customPalette');
 if (savedPalette) {
     const p = JSON.parse(savedPalette);
-    colorBg.value = p.bg;
-    colorWidget.value = p.widgetBg;
-    colorAccent.value = p.accent;
+    colorBg.value = p.bg; hexBg.value = p.bg;
+    colorWidget.value = p.widgetBg; hexWidget.value = p.widgetBg;
+    colorAccent.value = p.accent; hexAccent.value = p.accent;
     updatePalette();
 } else {
     setTimeout(syncPickersToTheme, 50);
