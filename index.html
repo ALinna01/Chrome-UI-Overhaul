@@ -21,6 +21,12 @@
             const scTop = localStorage.getItem('scTop'), scLeft = localStorage.getItem('scLeft'), scTrans = localStorage.getItem('scTransform'), scW = localStorage.getItem('scWidth'), scH = localStorage.getItem('scHeight');
             if (scTop) css.push(`#shortcuts-wrapper { top: ${scTop} !important; left: ${scLeft} !important; transform: ${scTrans} !important; width: ${scW} !important; height: ${scH} !important; }`);
 
+            const cTop = localStorage.getItem('clockTop'), cLeft = localStorage.getItem('clockLeft'), cTrans = localStorage.getItem('clockTransform');
+            if (cTop) css.push(`#clock-wrapper { top: ${cTop} !important; left: ${cLeft} !important; transform: ${cTrans} !important; }`);
+
+            const clockEnabled = localStorage.getItem('clockEnabled');
+            if (clockEnabled === 'false') css.push(`#clock-wrapper { display: none !important; }`);
+
             const shape = localStorage.getItem('savedShape') || 'pill';
             const shapeValues = { 'sharp': '0px', 'soft': '12px', 'pill': '999px', 'chat': '24px 24px 24px 0px', 'circle': '999px' };
             css.push(`#search-widget { --widget-radius: ${shapeValues[shape]}; }`);
@@ -155,6 +161,12 @@
             </div>
         </header>
 
+        <!-- Minimalist Clock -->
+        <div id="clock-wrapper" class="clock-wrapper">
+            <div class="drag-handle" id="clock-drag-handle">DRAG</div>
+            <div id="clock-display" class="clock-display">00:00</div>
+        </div>
+
         <!-- Search Bar with Voice and Lens Tools -->
         <div id="search-widget" class="widget">
             <div class="drag-handle">DRAG</div>
@@ -267,6 +279,26 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </details>
+
+        <!-- CLOCK SECTION -->
+        <details class="settings-accordion">
+            <summary>
+                Clock
+                <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </summary>
+            <div class="settings-content">
+                <label class="toggle-container">
+                    <span>Enable Clock</span>
+                    <input type="checkbox" id="clock-toggle" checked>
+                    <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                </label>
+                <label class="toggle-container">
+                    <span>24-Hour Format</span>
+                    <input type="checkbox" id="clock-format-toggle" checked>
+                    <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                </label>
             </div>
         </details>
 

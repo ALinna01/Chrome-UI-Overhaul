@@ -18,6 +18,13 @@ const scDragHandle = document.getElementById('sc-drag-handle');
 const bookmarksBar = document.getElementById('bookmarks-bar'); 
 const menuBtnStyles = document.querySelectorAll('#menu-btn-styles .shape-btn');
 
+// Clock Elements
+const clockWrapper = document.getElementById('clock-wrapper');
+const clockDisplay = document.getElementById('clock-display');
+const clockDragHandle = document.getElementById('clock-drag-handle');
+const clockToggle = document.getElementById('clock-toggle');
+const clockFormatToggle = document.getElementById('clock-format-toggle');
+
 // Workspace Grid & Snap Elements
 const gridToggle = document.getElementById('grid-toggle');
 const snapToggle = document.getElementById('snap-toggle');
@@ -90,6 +97,58 @@ function getAbsoluteMinBookmarksWidth() {
     let handleWidths = (bmDragHandle ? bmDragHandle.offsetWidth : 20) + (bmResizeHandle ? bmResizeHandle.offsetWidth : 20);
     return requiredMinW + handleWidths;
 }
+
+// --- MINIMALIST CLOCK LOGIC ---
+function updateClock() {
+    const now = new Date();
+    let hours = now.getHours();
+    let minutes = now.getMinutes();
+    const is24h = clockFormatToggle.checked;
+
+    let ampm = '';
+    if (!is24h) {
+        ampm = hours >= 12 ? ' PM' : ' AM';
+        hours = hours % 12;
+        hours = hours ? hours : 12; // 0 becomes 12
+    } else {
+        hours = hours < 10 ? '0' + hours : hours;
+    }
+    
+    minutes = minutes < 10 ? '0' + minutes : minutes;
+    clockDisplay.textContent = `${hours}:${minutes}${ampm}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+clockToggle.addEventListener('change', (e) => {
+    localStorage.setItem('clockEnabled', e.target.checked);
+    if (e.target.checked) {
+        clockWrapper.style.display = 'flex';
+    } else {
+        clockWrapper.style.display = 'none';
+    }
+});
+
+clockFormatToggle.addEventListener('change', (e) => {
+    localStorage.setItem('clock24h', e.target.checked);
+    updateClock();
+});
+
+// Load Clock Settings
+const savedClockEnabled = localStorage.getItem('clockEnabled');
+if (savedClockEnabled !== null) {
+    clockToggle.checked = savedClockEnabled === 'true';
+    clockWrapper.style.display = clockToggle.checked ? 'flex' : 'none';
+}
+
+const savedClock24h = localStorage.getItem('clock24h');
+if (savedClock24h !== null) {
+    clockFormatToggle.checked = savedClock24h === 'true';
+} else {
+    clockFormatToggle.checked = true; // Default 24h
+}
+updateClock();
+
 
 // --- Voice Search Implementation (Now Toggleable) ---
 if (voiceBtn) {
@@ -1076,10 +1135,15 @@ editModeToggle.addEventListener('change', (e) => {
         localStorage.setItem('scTop', shortcutsWrapper.style.top);
         localStorage.setItem('scLeft', shortcutsWrapper.style.left);
         localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
+
+        // Save Clock Position
+        localStorage.setItem('clockTop', clockWrapper.style.top);
+        localStorage.setItem('clockLeft', clockWrapper.style.left);
+        localStorage.setItem('clockTransform', clockWrapper.style.transform);
     }
 });
 
-// Search Widget Drag Logic
+// 1. Search Widget Drag Logic
 let isDragging = false;
 let startX, startY;
 let initialWidgetLeft, initialWidgetTop;
@@ -1101,7 +1165,7 @@ dragHandle.addEventListener('mousedown', (e) => {
     e.stopPropagation();
 });
 
-// Shortcuts Container Drag Logic
+// 2. Shortcuts Container Drag Logic
 let isDraggingSc = false;
 let scStartX, scStartY;
 let initialScLeft, initialScTop;
@@ -1118,6 +1182,28 @@ scDragHandle.addEventListener('mousedown', (e) => {
     
     shortcutsWrapper.style.left = `${initialScLeft}px`;
     shortcutsWrapper.style.top = `${initialScTop}px`;
+    
+    document.body.style.userSelect = 'none';
+    e.stopPropagation();
+});
+
+// 3. Clock Drag Logic
+let isDraggingClock = false;
+let clockStartX, clockStartY;
+let initialClockLeft, initialClockTop;
+
+clockDragHandle.addEventListener('mousedown', (e) => {
+    isDraggingClock = true;
+    const rect = clockWrapper.getBoundingClientRect();
+    clockStartX = e.clientX;
+    clockStartY = e.clientY;
+    
+    clockWrapper.style.transform = 'none'; 
+    initialClockLeft = rect.left;
+    initialClockTop = rect.top;
+    
+    clockWrapper.style.left = `${initialClockLeft}px`;
+    clockWrapper.style.top = `${initialClockTop}px`;
     
     document.body.style.userSelect = 'none';
     e.stopPropagation();
@@ -1183,6 +1269,36 @@ document.addEventListener('mousemove', (e) => {
         shortcutsWrapper.style.left = `${targetLeft}px`;
         shortcutsWrapper.style.top = `${targetTop}px`;
     }
+
+    // Clock Wrapper
+    if (isDraggingClock) {
+        let dx = e.clientX - clockStartX;
+        let dy = e.clientY - clockStartY;
+        let targetLeft = initialClockLeft + dx;
+        let targetTop = initialClockTop + dy;
+        
+        if (snapToggle && snapToggle.checked) {
+            let cWidth = clockWrapper.offsetWidth;
+            let cHeight = clockWrapper.offsetHeight;
+            let currentCenterX = targetLeft + (cWidth / 2);
+            let currentCenterY = targetTop + (cHeight / 2);
+            let screenCenterX = window.innerWidth / 2;
+            let screenCenterY = window.innerHeight / 2;
+            let relX = currentCenterX - screenCenterX;
+            let relY = currentCenterY - screenCenterY;
+            
+            let snappedRelX = Math.round(relX / gridSize) * gridSize;
+            let snappedRelY = Math.round(relY / gridSize) * gridSize;
+            let snappedCenterX = screenCenterX + snappedRelX;
+            let snappedCenterY = screenCenterY + snappedRelY;
+            
+            targetLeft = snappedCenterX - (cWidth / 2);
+            targetTop = snappedCenterY - (cHeight / 2);
+        }
+        
+        clockWrapper.style.left = `${targetLeft}px`;
+        clockWrapper.style.top = `${targetTop}px`;
+    }
 });
 
 document.addEventListener('mouseup', () => {
@@ -1203,6 +1319,13 @@ document.addEventListener('mouseup', () => {
         localStorage.setItem('scTop', shortcutsWrapper.style.top);
         localStorage.setItem('scLeft', shortcutsWrapper.style.left);
         localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
+    }
+    if (isDraggingClock) {
+        isDraggingClock = false;
+        document.body.style.userSelect = '';
+        localStorage.setItem('clockTop', clockWrapper.style.top);
+        localStorage.setItem('clockLeft', clockWrapper.style.left);
+        localStorage.setItem('clockTransform', clockWrapper.style.transform);
     }
 });
 
@@ -1353,7 +1476,8 @@ exportBtn.addEventListener('click', async () => {
         'scTop', 'scLeft', 'scTransform', 'glowEnabled', 'globalGlowEnabled', 
         'glowStrength', 'customPalette', 'savedHAlign', 'savedShape', 
         'menuBtnStyle', 'bmLeft', 'bmWidth', 'gridSize', 'showGrid', 
-        'snapGrid', 'centerLines', 'wallpaperDim', 'widgetTransparency', 'savedTheme'
+        'snapGrid', 'centerLines', 'wallpaperDim', 'widgetTransparency', 'savedTheme',
+        'clockTop', 'clockLeft', 'clockTransform', 'clockEnabled', 'clock24h'
     ];
 
     keysToSave.forEach(key => {
@@ -1470,7 +1594,8 @@ resetBtn.addEventListener('click', () => {
         'glowEnabled', 'globalGlowEnabled', 'glowStrength', 'customPalette', 
         'savedHAlign', 'savedShape', 'menuBtnStyle', 'bmLeft', 'bmWidth', 
         'gridSize', 'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim',
-        'widgetTransparency'
+        'widgetTransparency', 'clockTop', 'clockLeft', 'clockTransform', 
+        'clockEnabled', 'clock24h'
     ];
     
     uiKeys.forEach(key => localStorage.removeItem(key));
@@ -1505,6 +1630,15 @@ resetBtn.addEventListener('click', () => {
     shortcutsWrapper.style.top = 'calc(50% + 100px)';
     shortcutsWrapper.style.left = '50%';
     shortcutsWrapper.style.transform = 'translate(-50%, 0)';
+
+    // Reset Clock
+    clockWrapper.style.top = 'calc(50% - 100px)';
+    clockWrapper.style.left = '50%';
+    clockWrapper.style.transform = 'translate(-50%, -100%)';
+    clockToggle.checked = true;
+    clockFormatToggle.checked = true;
+    clockWrapper.style.display = 'flex';
+    updateClock();
     
     gridSize = 50;
     updateGridSize(50);
