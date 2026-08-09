@@ -1042,7 +1042,9 @@ editModeToggle.addEventListener('change', (e) => {
         localStorage.setItem('widgetLeft', widget.style.left);
         localStorage.setItem('widgetTransform', widget.style.transform);
         
-        // Save Shortcuts Container position
+        // Save Shortcuts Container position & RESIZE dimensions
+        localStorage.setItem('scWidth', shortcutsWrapper.style.width);
+        localStorage.setItem('scHeight', shortcutsWrapper.style.height);
         localStorage.setItem('scTop', shortcutsWrapper.style.top);
         localStorage.setItem('scLeft', shortcutsWrapper.style.left);
         localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
@@ -1168,6 +1170,8 @@ document.addEventListener('mouseup', () => {
     if (isDraggingSc) {
         isDraggingSc = false;
         document.body.style.userSelect = '';
+        localStorage.setItem('scWidth', shortcutsWrapper.style.width);
+        localStorage.setItem('scHeight', shortcutsWrapper.style.height);
         localStorage.setItem('scTop', shortcutsWrapper.style.top);
         localStorage.setItem('scLeft', shortcutsWrapper.style.left);
         localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
@@ -1319,11 +1323,15 @@ if (savedTop) {
     widget.style.transform = savedTransform || 'none'; 
 }
 
-// Load Shortcuts Container Position
+// Load Shortcuts Container Position & Dimensions
+const savedScWidth = localStorage.getItem('scWidth');
+const savedScHeight = localStorage.getItem('scHeight');
 const savedScTop = localStorage.getItem('scTop');
 const savedScLeft = localStorage.getItem('scLeft');
 const savedScTransform = localStorage.getItem('scTransform');
 
+if (savedScWidth) shortcutsWrapper.style.width = savedScWidth;
+if (savedScHeight) shortcutsWrapper.style.height = savedScHeight;
 if (savedScTop) {
     shortcutsWrapper.style.top = savedScTop;
     shortcutsWrapper.style.left = savedScLeft;
@@ -1394,10 +1402,10 @@ if (savedPalette) {
 resetBtn.addEventListener('click', () => {
     const uiKeys = [
         'savedTheme', 'widgetWidth', 'widgetHeight', 'widgetTop', 'widgetLeft', 
-        'widgetTransform', 'scTop', 'scLeft', 'scTransform', 'glowEnabled', 
-        'globalGlowEnabled', 'glowStrength', 'customPalette', 'savedHAlign', 
-        'savedShape', 'menuBtnStyle', 'bmLeft', 'bmWidth', 'gridSize', 
-        'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim'
+        'widgetTransform', 'scWidth', 'scHeight', 'scTop', 'scLeft', 'scTransform', 
+        'glowEnabled', 'globalGlowEnabled', 'glowStrength', 'customPalette', 
+        'savedHAlign', 'savedShape', 'menuBtnStyle', 'bmLeft', 'bmWidth', 
+        'gridSize', 'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim'
     ];
     
     uiKeys.forEach(key => localStorage.removeItem(key));
@@ -1425,7 +1433,9 @@ resetBtn.addEventListener('click', () => {
     widget.style.left = '50%';
     widget.style.transform = 'translate(-50%, -50%)';
     
-    // Reset Shortcuts Container position
+    // Reset Shortcuts Container position & Dimensions
+    shortcutsWrapper.style.width = '';
+    shortcutsWrapper.style.height = '';
     shortcutsWrapper.style.top = 'calc(50% + 100px)';
     shortcutsWrapper.style.left = '50%';
     shortcutsWrapper.style.transform = 'translate(-50%, 0)';
