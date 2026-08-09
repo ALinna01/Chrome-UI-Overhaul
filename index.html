@@ -5,7 +5,7 @@
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="theme-stealth glow-enabled">
+<body class="preload theme-stealth glow-enabled">
     
     <main class="workspace" id="workspace">
         <!-- TOP BAR: Left Menu, Bookmarks, Right Settings & Google Apps -->
@@ -223,22 +223,6 @@
                 </div>
 
                 <div class="sub-group">
-                    <h3>Focus Glow</h3>
-                    <label class="toggle-container" style="margin-bottom: 10px;">
-                        <input type="checkbox" id="glow-toggle" checked>
-                        <span>Enable Highlight Glow</span>
-                    </label>
-                    <label class="toggle-container" style="margin-bottom: 10px;">
-                        <input type="checkbox" id="global-glow-toggle">
-                        <span>Reactive Icon Illumination</span>
-                    </label>
-                    <div class="glow-controls">
-                        <input type="range" id="glow-slider" min="0" max="100" value="8">
-                        <input type="number" id="glow-input" min="0" max="100" value="8">
-                    </div>
-                </div>
-
-                <div class="sub-group">
                     <h3>Text Alignment</h3>
                     <div class="align-buttons">
                         <button class="align-btn" id="btn-h-left" data-type="h" data-val="left" title="Align Left">
@@ -251,16 +235,27 @@
                             <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 21V19H21V21H3ZM9 17V15H21V17H9ZM3 13V11H21V13H3ZM9 9V7H21V9H9ZM3 5V3H21V5H3Z"/></svg>
                         </button>
                     </div>
-                    <div class="align-buttons">
-                        <button class="align-btn" id="btn-v-top" data-type="v" data-val="top" title="Align Top">
-                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 2H20V4H4V2ZM6 8H18V10H6V8ZM6 12H18V14H6V12Z"/></svg>
-                        </button>
-                        <button class="align-btn" id="btn-v-center" data-type="v" data-val="center" title="Center Vertical">
-                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 11H20V13H4V11ZM6 7H18V9H6V7ZM6 15H18V17H6V15Z"/></svg>
-                        </button>
-                        <button class="align-btn" id="btn-v-bottom" data-type="v" data-val="bottom" title="Align Bottom">
-                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 22H20V24H4V22ZM6 18H18V20H6V18ZM6 14H18V16H6V14Z"/></svg>
-                        </button>
+                </div>
+            </div>
+        </details>
+
+        <!-- NEW DEDICATED GLOW & ILLUMINATION SECTION -->
+        <details class="settings-accordion">
+            <summary>Glow & Illumination</summary>
+            <div class="settings-content">
+                <div class="sub-group">
+                    <h3>Focus & Hover Effects</h3>
+                    <label class="toggle-container" style="margin-bottom: 10px;">
+                        <input type="checkbox" id="glow-toggle" checked>
+                        <span>Enable Highlight Glow</span>
+                    </label>
+                    <label class="toggle-container" style="margin-bottom: 10px;">
+                        <input type="checkbox" id="global-glow-toggle">
+                        <span>Reactive Icon Illumination</span>
+                    </label>
+                    <div class="glow-controls">
+                        <input type="range" id="glow-slider" min="0" max="100" value="8">
+                        <input type="number" id="glow-input" min="0" max="100" value="8">
                     </div>
                 </div>
             </div>

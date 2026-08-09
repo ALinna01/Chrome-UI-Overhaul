@@ -77,17 +77,27 @@ function getAbsoluteMinBookmarksWidth() {
     return requiredMinW + handleWidths;
 }
 
-// --- Voice Search Implementation ---
+// --- Voice Search Implementation (Now Toggleable) ---
 if (voiceBtn) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
         recognition.continuous = false;
         recognition.interimResults = false;
+        let isListening = false;
 
         voiceBtn.addEventListener('click', () => {
-            voiceBtn.classList.add('listening');
-            recognition.start();
+            if (isListening) {
+                // If it's already on, kill the process
+                recognition.abort();
+                voiceBtn.classList.remove('listening');
+                isListening = false;
+            } else {
+                // If it's off, start listening
+                voiceBtn.classList.add('listening');
+                recognition.start();
+                isListening = true;
+            }
         });
 
         recognition.onresult = (event) => {
@@ -96,8 +106,15 @@ if (voiceBtn) {
             searchForm.submit();
         };
 
-        recognition.onend = () => voiceBtn.classList.remove('listening');
-        recognition.onerror = () => voiceBtn.classList.remove('listening');
+        // Reset state automatically if the microphone times out or finishes
+        recognition.onend = () => {
+            voiceBtn.classList.remove('listening');
+            isListening = false;
+        };
+        recognition.onerror = () => {
+            voiceBtn.classList.remove('listening');
+            isListening = false;
+        };
     } else {
         voiceBtn.style.display = 'none';
     }
@@ -404,30 +421,26 @@ if (typeof chrome !== 'undefined') {
                 }
             });
 
-            setTimeout(() => {
-                let bmCurrentWidth = localStorage.getItem('bmWidth') || 'min';
-                let bmCurrentLeft = parseInt(localStorage.getItem('bmLeft') || '0', 10);
-                let minW = getAbsoluteMinBookmarksWidth();
-                
-                if (bmCurrentWidth === 'min') {
-                    bmCurrentWidth = minW;
-                } else {
-                    let widthNum = parseInt(bmCurrentWidth, 10);
-                    widthNum = Math.max(minW, Math.min(widthNum, bookmarksBar.clientWidth - bmCurrentLeft - 20));
-                    bmCurrentWidth = widthNum;
-                }
-                
-                bmWrapper.style.width = `${bmCurrentWidth}px`;
-                
-                let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth;
-                if (limitRight < 0) limitRight = 0;
-                if (bmCurrentLeft > limitRight) bmCurrentLeft = limitRight;
-                if (bmCurrentLeft < 0) bmCurrentLeft = 0;
-                bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`;
-                
-                localStorage.setItem('bmWidth', bmCurrentWidth);
-                localStorage.setItem('bmLeft', bmCurrentLeft);
-            }, 100);
+            // Run calculations synchronously immediately to prevent visual slide-in
+            let bmCurrentWidth = localStorage.getItem('bmWidth') || 'min';
+            let bmCurrentLeft = parseInt(localStorage.getItem('bmLeft') || '0', 10);
+            let minW = getAbsoluteMinBookmarksWidth();
+            
+            if (bmCurrentWidth === 'min') {
+                bmCurrentWidth = minW;
+            } else {
+                let widthNum = parseInt(bmCurrentWidth, 10);
+                widthNum = Math.max(minW, Math.min(widthNum, bookmarksBar.clientWidth - bmCurrentLeft - 20));
+                bmCurrentWidth = widthNum;
+            }
+            
+            bmWrapper.style.width = `${bmCurrentWidth}px`;
+            
+            let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth;
+            if (limitRight < 0) limitRight = 0;
+            if (bmCurrentLeft > limitRight) bmCurrentLeft = limitRight;
+            if (bmCurrentLeft < 0) bmCurrentLeft = 0;
+            bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`;
         });
     }
 
@@ -691,7 +704,8 @@ if (centerLinesEnabled) {
 
 if (gridToggle) {
     gridToggle.addEventListener('change', (e) => {
-        if (e.target.checked) {
+        showGridEnabled = e.target.checked;
+        if (showGridEnabled) {
             document.body.classList.add('show-grid');
             localStorage.setItem('showGrid', 'true');
         } else {
@@ -703,13 +717,15 @@ if (gridToggle) {
 
 if (snapToggle) {
     snapToggle.addEventListener('change', (e) => {
-        localStorage.setItem('snapGrid', e.target.checked);
+        snapGridEnabled = e.target.checked;
+        localStorage.setItem('snapGrid', snapGridEnabled);
     });
 }
 
 if (centerLinesToggle) {
     centerLinesToggle.addEventListener('change', (e) => {
-        if (e.target.checked) {
+        centerLinesEnabled = e.target.checked;
+        if (centerLinesEnabled) {
             document.body.classList.add('highlight-center');
             localStorage.setItem('centerLines', 'true');
         } else {
@@ -1023,7 +1039,6 @@ document.addEventListener('mousemove', (e) => {
         let currentCenterX = targetLeft + (widgetWidth / 2);
         let currentCenterY = targetTop + (widgetHeight / 2);
         
-        // Calculate center-relative grid intersections
         let screenCenterX = window.innerWidth / 2;
         let screenCenterY = window.innerHeight / 2;
         
@@ -1058,13 +1073,9 @@ document.addEventListener('mouseup', () => {
 
 // --- Text Alignment Logic ---
 let currentHAlign = localStorage.getItem('savedHAlign') || 'center';
-let currentVAlign = localStorage.getItem('savedVAlign') || 'center';
 
 function applyAlignment() {
     searchInput.style.textAlign = currentHAlign;
-    widget.style.justifyContent = 
-        currentVAlign === 'top' ? 'flex-start' : 
-        currentVAlign === 'bottom' ? 'flex-end' : 'center';
 
     if (currentHAlign === 'center') {
         widget.classList.add('is-centered');
@@ -1074,18 +1085,9 @@ function applyAlignment() {
 
     alignButtons.forEach(btn => btn.classList.remove('active'));
     const hBtn = document.getElementById(`btn-h-${currentHAlign}`);
-    const vBtn = document.getElementById(`btn-v-${currentVAlign}`);
     if (hBtn) hBtn.classList.add('active');
-    if (vBtn) vBtn.classList.add('active');
-
-    const isJustify = (currentHAlign === 'center' && currentVAlign === 'center');
-    const centerHBtn = document.getElementById('btn-h-center');
-    const centerVBtn = document.getElementById('btn-v-center');
-    if (centerHBtn) centerHBtn.title = isJustify ? 'Justify' : 'Center Horizontal';
-    if (centerVBtn) centerVBtn.title = isJustify ? 'Justify' : 'Center Vertical';
 
     localStorage.setItem('savedHAlign', currentHAlign);
-    localStorage.setItem('savedVAlign', currentVAlign);
 }
 
 alignButtons.forEach(btn => {
@@ -1093,7 +1095,6 @@ alignButtons.forEach(btn => {
         const type = e.currentTarget.dataset.type;
         const val = e.currentTarget.dataset.val;
         if (type === 'h') currentHAlign = val;
-        if (type === 'v') currentVAlign = val;
         applyAlignment();
     });
 });
@@ -1163,12 +1164,12 @@ if (savedPalette) {
     setTimeout(syncPickersToTheme, 50);
 }
 
-// --- Isolated Reset Logic (Protects User Shortcuts) ---
+// --- Isolated Reset Logic ---
 resetBtn.addEventListener('click', () => {
     const uiKeys = [
         'savedTheme', 'widgetWidth', 'widgetHeight', 'widgetTop', 'widgetLeft', 
         'widgetTransform', 'glowEnabled', 'globalGlowEnabled', 'glowStrength', 
-        'customPalette', 'savedHAlign', 'savedVAlign', 'savedShape', 'menuBtnStyle', 
+        'customPalette', 'savedHAlign', 'savedShape', 'menuBtnStyle', 
         'bmLeft', 'bmWidth', 'gridSize', 'showGrid', 'snapGrid', 'centerLines'
     ];
     
@@ -1184,6 +1185,10 @@ resetBtn.addEventListener('click', () => {
     if (snapToggle) snapToggle.checked = false;
     if (centerLinesToggle) centerLinesToggle.checked = false;
     
+    showGridEnabled = false;
+    snapGridEnabled = false;
+    centerLinesEnabled = false;
+    
     document.body.classList.remove('edit-mode', 'show-grid', 'highlight-center');
     
     widget.style.width = '600px';
@@ -1196,7 +1201,6 @@ resetBtn.addEventListener('click', () => {
     updateGridSize(50);
     
     currentHAlign = 'center';
-    currentVAlign = 'center';
     applyAlignment();
     applyShape('pill'); 
     applyMenuBtnStyle('pen');
@@ -1217,3 +1221,8 @@ resetBtn.addEventListener('click', () => {
     setTheme('theme-stealth');
     searchInput.value = '';
 });
+
+// --- Prevent FOUC / Animations on Load ---
+setTimeout(() => {
+    document.body.classList.remove('preload');
+}, 150);

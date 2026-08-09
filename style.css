@@ -1,5 +1,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* FIX: Prevent CSS animations from triggering on page load/new tabs */
+.preload * { transition: none !important; }
+
 /* --- THEME VARIABLES --- */
 :root {
     --bg-color: #000000;
@@ -50,7 +53,6 @@ body.show-grid .workspace {
     background-color: var(--bg-color);
 }
 
-/* FIX: Base grid lines now drawn in the dead center of the tile, not the edge */
 body.show-grid .workspace::before {
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background-image: 
