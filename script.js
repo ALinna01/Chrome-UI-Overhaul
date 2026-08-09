@@ -8,10 +8,83 @@ const dragHandle = document.querySelector('.drag-handle');
 const themeButtons = document.querySelectorAll('.theme-btn');
 const searchInput = document.getElementById('search-input');
 const alignButtons = document.querySelectorAll('.align-btn');
-const radiusSlider = document.getElementById('radius-slider');
+const shapeButtons = document.querySelectorAll('.shape-btn');
 const resetBtn = document.getElementById('reset-btn');
-const dropzone = document.getElementById('theme-dropzone');
-const fileInput = document.getElementById('theme-file-input');
+const paletteButtons = document.querySelectorAll('.palette-btn');
+const shortcutsContainer = document.getElementById('shortcuts-container');
+const bookmarksBar = document.getElementById('bookmarks-bar');
+
+// Glow Elements
+const glowToggle = document.getElementById('glow-toggle');
+const globalGlowToggle = document.getElementById('global-glow-toggle');
+const glowSlider = document.getElementById('glow-slider');
+const glowInput = document.getElementById('glow-input');
+
+// Color Pickers
+const colorBg = document.getElementById('color-bg');
+const colorWidget = document.getElementById('color-widget');
+const colorAccent = document.getElementById('color-accent');
+
+// --- Chrome Integrations (Top Sites & Bookmarks) ---
+if (typeof chrome !== 'undefined') {
+    
+    // 1. Fetch Top Sites (Shortcuts)
+    if (chrome.topSites) {
+        chrome.topSites.get((sites) => {
+            const topEight = sites.slice(0, 8);
+            topEight.forEach(site => {
+                const a = document.createElement('a');
+                a.href = site.url;
+                a.className = 'shortcut-item';
+
+                const iconDiv = document.createElement('div');
+                iconDiv.className = 'shortcut-icon';
+                
+                const img = document.createElement('img');
+                const url = new URL(chrome.runtime.getURL("/_favicon/"));
+                url.searchParams.set("pageUrl", site.url);
+                url.searchParams.set("size", "32");
+                img.src = url.toString();
+                
+                const title = document.createElement('div');
+                title.className = 'shortcut-title';
+                title.textContent = site.title;
+
+                iconDiv.appendChild(img);
+                a.appendChild(iconDiv);
+                a.appendChild(title);
+                shortcutsContainer.appendChild(a);
+            });
+        });
+    }
+
+    // 2. Fetch Bookmarks Bar (Node ID "1" is typically the Bookmarks Bar)
+    if (chrome.bookmarks) {
+        chrome.bookmarks.getChildren("1", (bookmarks) => {
+            bookmarks.forEach(bm => {
+                if (bm.url) { // Only render actual links, skip folders for simplicity
+                    const a = document.createElement('a');
+                    a.href = bm.url;
+                    a.className = 'bookmark-item';
+                    
+                    const img = document.createElement('img');
+                    img.className = 'bookmark-icon';
+                    const url = new URL(chrome.runtime.getURL("/_favicon/"));
+                    url.searchParams.set("pageUrl", bm.url);
+                    url.searchParams.set("size", "16");
+                    img.src = url.toString();
+                    
+                    const title = document.createElement('span');
+                    title.textContent = bm.title;
+                    
+                    a.appendChild(img);
+                    a.appendChild(title);
+                    bookmarksBar.appendChild(a);
+                }
+            });
+        });
+    }
+}
 
 // --- Setup ---
 settingsBtn.addEventListener('click', () => settingsPanel.classList.remove('hidden'));
@@ -19,83 +92,211 @@ closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hi
 
 // --- Theme Management ---
 function setTheme(themeName) {
-    // If they click Custom but haven't uploaded anything yet
-    if (themeName === 'theme-custom' && !localStorage.getItem('customThemeCSS')) {
-        alert("Please upload a .css theme file first!");
-        return;
-    }
+    document.body.style.removeProperty('--bg-color');
+    document.body.style.removeProperty('--widget-bg');
+    document.body.style.removeProperty('--accent-color');
+    document.body.style.removeProperty('--border-color');
+    localStorage.removeItem('customPalette');
 
     document.body.className = themeName;
     localStorage.setItem('savedTheme', themeName);
 
-    // Update active UI classes for theme buttons
+    if (glowToggle.checked) document.body.classList.add('glow-enabled');
+    if (globalGlowToggle.checked) document.body.classList.add('global-glow-enabled');
+
     themeButtons.forEach(btn => btn.classList.remove('active'));
     const activeBtn = document.querySelector(`.theme-btn[data-theme="${themeName}"]`);
     if (activeBtn) activeBtn.classList.add('active');
 
-    // Re-apply edit mode if it was active
     if (editModeToggle.checked) document.body.classList.add('edit-mode');
+
+    setTimeout(syncPickersToTheme, 50);
 }
 
-// Attach listeners to theme buttons
 themeButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         setTheme(e.target.dataset.theme);
     });
 });
 
-// --- CSS Theme Importer Logic ---
-if (dropzone && fileInput) {
-    dropzone.addEventListener('click', () => fileInput.click());
+// --- Color Palette Logic ---
+function updatePalette() {
+    const bg = colorBg.value;
+    const widgetBg = colorWidget.value;
+    const accent = colorAccent.value;
 
-    dropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropzone.classList.remove('dragover');
-        if (e.dataTransfer.files.length) processCSSFile(e.dataTransfer.files[0]);
-    });
+    document.body.style.setProperty('--bg-color', bg);
+    document.body.style.setProperty('--widget-bg', widgetBg);
+    document.body.style.setProperty('--accent-color', accent);
+    document.body.style.setProperty('--border-color', accent); 
 
-    fileInput.addEventListener('change', (e) => {
-        if (e.target.files.length) processCSSFile(e.target.files[0]);
-    });
+    themeButtons.forEach(btn => btn.classList.remove('active'));
+
+    const palette = { bg, widgetBg, accent };
+    localStorage.setItem('customPalette', JSON.stringify(palette));
 }
 
-function processCSSFile(file) {
-    if (!file.name.endsWith('.css')) {
-        alert("Please upload a standard CSS (.css) file.");
-        return;
+colorBg.addEventListener('input', updatePalette);
+colorWidget.addEventListener('input', updatePalette);
+colorAccent.addEventListener('input', updatePalette);
+
+paletteButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        colorBg.value = e.currentTarget.dataset.bg;
+        colorWidget.value = e.currentTarget.dataset.widget;
+        colorAccent.value = e.currentTarget.dataset.accent;
+        updatePalette();
+    });
+});
+
+function rgbToHex(rgb) {
+    if (rgb.startsWith('#')) return rgb;
+    let match = rgb.match(/\d+/g);
+    if (!match) return '#000000';
+    return "#" + match.map(x => {
+        const hex = parseInt(x).toString(16);
+        return hex.length === 1 ? "0" + hex : hex;
+    }).join("");
+}
+
+function syncPickersToTheme() {
+    const styles = getComputedStyle(document.body);
+    colorBg.value = rgbToHex(styles.getPropertyValue('--bg-color').trim());
+    colorWidget.value = rgbToHex(styles.getPropertyValue('--widget-bg').trim());
+    colorAccent.value = rgbToHex(styles.getPropertyValue('--accent-color').trim());
+}
+
+// --- Glow Logic ---
+function applyGlow() {
+    if (glowToggle.checked) {
+        document.body.classList.add('glow-enabled');
+    } else {
+        document.body.classList.remove('glow-enabled');
     }
 
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-        const cssContent = evt.target.result;
-        applyCustomTheme(cssContent);
-        
-        dropzone.querySelector('span').textContent = "Theme Applied!";
-        setTimeout(() => dropzone.querySelector('span').textContent = "Click or Drop .css file here", 3000);
-    };
-    reader.readAsText(file);
-}
-
-function applyCustomTheme(cssContent) {
-    let styleTag = document.getElementById('custom-css-theme');
-    if (!styleTag) {
-        styleTag = document.createElement('style');
-        styleTag.id = 'custom-css-theme';
-        document.head.appendChild(styleTag);
+    if (globalGlowToggle.checked) {
+        document.body.classList.add('global-glow-enabled');
+    } else {
+        document.body.classList.remove('global-glow-enabled');
     }
     
-    // This perfectly overwrites any previous CSS file uploaded
-    styleTag.textContent = cssContent; 
-    localStorage.setItem('customThemeCSS', cssContent);
+    document.body.style.setProperty('--glow-strength', `${glowSlider.value}px`);
     
-    // Instantly switch to the custom theme
-    setTheme('theme-custom');
+    localStorage.setItem('glowEnabled', glowToggle.checked);
+    localStorage.setItem('globalGlowEnabled', globalGlowToggle.checked);
+    localStorage.setItem('glowStrength', glowSlider.value);
 }
+
+function forceGlowPreview() {
+    if (glowToggle.checked) widget.classList.add('force-glow');
+}
+function removeGlowPreview() {
+    widget.classList.remove('force-glow');
+}
+
+glowSlider.addEventListener('mousedown', forceGlowPreview);
+glowSlider.addEventListener('mouseup', removeGlowPreview);
+glowSlider.addEventListener('touchstart', forceGlowPreview);
+glowSlider.addEventListener('touchend', removeGlowPreview);
+glowInput.addEventListener('focus', forceGlowPreview);
+glowInput.addEventListener('blur', removeGlowPreview);
+
+glowToggle.addEventListener('change', () => {
+    applyGlow();
+    if (glowToggle.checked) {
+        forceGlowPreview();
+        setTimeout(removeGlowPreview, 800);
+    }
+});
+
+globalGlowToggle.addEventListener('change', applyGlow);
+
+glowSlider.addEventListener('input', (e) => {
+    glowInput.value = e.target.value;
+    applyGlow();
+});
+
+glowInput.addEventListener('input', (e) => {
+    let val = parseInt(e.target.value);
+    if (isNaN(val)) val = 0;
+    if (val > 100) val = 100;
+    if (val < 0) val = 0;
+    glowSlider.value = val;
+    applyGlow();
+});
+
+// --- Dynamic Text Measuring Setup ---
+const measureSpan = document.createElement('span');
+measureSpan.style.visibility = 'hidden';
+measureSpan.style.position = 'absolute';
+measureSpan.style.whiteSpace = 'pre';
+document.body.appendChild(measureSpan);
+
+function updateCircleWidth() {
+    if (currentShape !== 'circle') return;
+    
+    const inputStyles = getComputedStyle(searchInput);
+    measureSpan.style.font = inputStyles.font;
+    measureSpan.style.fontSize = inputStyles.fontSize;
+    measureSpan.style.letterSpacing = inputStyles.letterSpacing;
+    
+    measureSpan.textContent = searchInput.value || searchInput.placeholder;
+    const textWidth = measureSpan.offsetWidth;
+    
+    let newWidth = Math.max(150, textWidth + 80);
+    
+    const maxWidth = Math.min(800, window.innerWidth - 60);
+    newWidth = Math.min(newWidth, maxWidth);
+    
+    widget.style.width = `${newWidth}px`;
+}
+
+searchInput.addEventListener('input', updateCircleWidth);
+
+// --- Shape Preset Logic ---
+let currentShape = localStorage.getItem('savedShape') || 'pill';
+
+const shapeValues = {
+    'sharp': '0px',
+    'soft': '12px',
+    'pill': '999px',
+    'chat': '24px 24px 24px 0px',
+    'circle': '999px' 
+};
+
+function applyShape(shape) {
+    let oldShape = currentShape;
+    currentShape = shape;
+    
+    if (shape === 'circle' && oldShape !== 'circle') {
+        localStorage.setItem('preCircleWidth', widget.style.width || '600px');
+        localStorage.setItem('preCircleHeight', widget.style.height || '54px');
+        widget.style.height = '150px';
+        updateCircleWidth(); 
+    } else if (shape !== 'circle' && oldShape === 'circle') {
+        widget.style.width = localStorage.getItem('preCircleWidth') || '600px';
+        widget.style.height = localStorage.getItem('preCircleHeight') || '54px';
+    }
+
+    widget.style.setProperty('--widget-radius', shapeValues[shape]);
+
+    shapeButtons.forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.querySelector(`.shape-btn[data-shape="${shape}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    localStorage.setItem('savedShape', shape);
+    
+    if (!editModeToggle.checked) {
+        localStorage.setItem('widgetWidth', widget.style.width);
+        localStorage.setItem('widgetHeight', widget.style.height);
+    }
+}
+
+shapeButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        applyShape(e.currentTarget.dataset.shape);
+    });
+});
 
 // --- Edit Mode & Position Logic ---
 editModeToggle.addEventListener('change', (e) => {
@@ -130,15 +331,8 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('mouseup', () => isDragging = false);
 
-// --- Shape (Border Radius) ---
-radiusSlider.addEventListener('input', (e) => {
-    const val = e.target.value;
-    widget.style.setProperty('--widget-radius', `${val}%`);
-    localStorage.setItem('savedRadius', val);
-});
-
 // --- Text Alignment Logic ---
-let currentHAlign = localStorage.getItem('savedHAlign') || 'left';
+let currentHAlign = localStorage.getItem('savedHAlign') || 'center';
 let currentVAlign = localStorage.getItem('savedVAlign') || 'center';
 
 function applyAlignment() {
@@ -181,7 +375,6 @@ const savedHeight = localStorage.getItem('widgetHeight');
 const savedTop = localStorage.getItem('widgetTop');
 const savedLeft = localStorage.getItem('widgetLeft');
 const savedTransform = localStorage.getItem('widgetTransform');
-const savedRadius = localStorage.getItem('savedRadius');
 
 if (savedWidth) widget.style.width = savedWidth;
 if (savedHeight) widget.style.height = savedHeight;
@@ -190,35 +383,58 @@ if (savedTop) {
     widget.style.left = savedLeft;
     widget.style.transform = savedTransform || 'none'; 
 }
-if (savedRadius) {
-    widget.style.setProperty('--widget-radius', `${savedRadius}%`);
-    radiusSlider.value = savedRadius;
+
+// Load Glow State
+const savedGlowEnabled = localStorage.getItem('glowEnabled');
+if (savedGlowEnabled !== null) {
+    glowToggle.checked = savedGlowEnabled === 'true';
+} else {
+    glowToggle.checked = true;
 }
 
+const savedGlobalGlow = localStorage.getItem('globalGlowEnabled');
+if (savedGlobalGlow !== null) {
+    globalGlowToggle.checked = savedGlobalGlow === 'true';
+} else {
+    globalGlowToggle.checked = false;
+}
+
+const savedGlowStrength = localStorage.getItem('glowStrength');
+if (savedGlowStrength !== null) {
+    glowSlider.value = savedGlowStrength;
+    glowInput.value = savedGlowStrength;
+}
+
+applyGlow();
 applyAlignment();
+applyShape(currentShape);
 
-const savedCustomCSS = localStorage.getItem('customThemeCSS');
-if (savedCustomCSS) {
-    // Just create the tag in the background so it's ready if they switch to it
-    let styleTag = document.createElement('style');
-    styleTag.id = 'custom-css-theme';
-    styleTag.textContent = savedCustomCSS;
-    document.head.appendChild(styleTag);
-}
-
-// Trigger initial theme load
 const initialTheme = localStorage.getItem('savedTheme') || 'theme-stealth';
-setTheme(initialTheme);
+document.body.className = initialTheme;
+const activeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
+if (activeBtn) activeBtn.classList.add('active');
+if (glowToggle.checked) document.body.classList.add('glow-enabled');
+if (globalGlowToggle.checked) document.body.classList.add('global-glow-enabled');
 
+const savedPalette = localStorage.getItem('customPalette');
+if (savedPalette) {
+    const p = JSON.parse(savedPalette);
+    colorBg.value = p.bg;
+    colorWidget.value = p.widgetBg;
+    colorAccent.value = p.accent;
+    updatePalette();
+} else {
+    setTimeout(syncPickersToTheme, 50);
+}
 
 // --- Reset to Defaults ---
 resetBtn.addEventListener('click', () => {
     localStorage.clear();
     
-    // Wipe custom stylesheet completely on a factory reset
-    const styleTag = document.getElementById('custom-css-theme');
-    if (styleTag) styleTag.remove();
-    if (dropzone) dropzone.querySelector('span').textContent = "Click or Drop .css file here";
+    document.body.style.removeProperty('--bg-color');
+    document.body.style.removeProperty('--widget-bg');
+    document.body.style.removeProperty('--accent-color');
+    document.body.style.removeProperty('--border-color');
     
     editModeToggle.checked = false;
     document.body.classList.remove('edit-mode');
@@ -229,12 +445,17 @@ resetBtn.addEventListener('click', () => {
     widget.style.left = '50%';
     widget.style.transform = 'translate(-50%, -50%)';
     
-    radiusSlider.value = 0;
-    widget.style.setProperty('--widget-radius', '2px'); 
-    
-    currentHAlign = 'left';
+    currentHAlign = 'center';
     currentVAlign = 'center';
     applyAlignment();
+    applyShape('pill'); 
+
+    glowToggle.checked = true;
+    globalGlowToggle.checked = false;
+    glowSlider.value = 8;
+    glowInput.value = 8;
+    applyGlow();
     
     setTheme('theme-stealth');
+    searchInput.value = '';
 });

@@ -5,15 +5,21 @@
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="theme-stealth">
+<body class="theme-stealth glow-enabled">
     
     <main class="workspace" id="workspace">
+        <!-- NEW: Dedicated Bookmarks Bar -->
+        <nav id="bookmarks-bar" class="bookmarks-bar"></nav>
+
         <div id="search-widget" class="widget">
             <div class="drag-handle">DRAG</div>
             <form id="search-form" action="https://www.google.com/search" method="GET">
                 <input type="text" name="q" id="search-input" placeholder="Search the web..." autocomplete="off">
             </form>
         </div>
+        
+        <!-- Shortcuts Container (Top Sites) -->
+        <div id="shortcuts-container" class="shortcuts-grid"></div>
     </main>
 
     <button id="settings-btn">Customize</button>
@@ -36,13 +42,45 @@
         </details>
 
         <!-- Search Bar Accordion -->
-        <details class="settings-accordion" open>
+        <details class="settings-accordion">
             <summary>Search Bar Design</summary>
             <div class="settings-content">
                 
                 <div class="sub-group">
-                    <h3>Shape (Corner Rounding)</h3>
-                    <input type="range" id="radius-slider" min="0" max="50" value="0">
+                    <h3>Shape</h3>
+                    <div class="shape-buttons">
+                        <button class="shape-btn" data-shape="sharp" title="Sharp">
+                            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="7" width="18" height="10" fill="currentColor"/></svg>
+                        </button>
+                        <button class="shape-btn" data-shape="soft" title="Soft Rounded">
+                            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="7" width="18" height="10" rx="3" fill="currentColor"/></svg>
+                        </button>
+                        <button class="shape-btn" data-shape="pill" title="Chrome Pill">
+                            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="2" y="7" width="20" height="10" rx="5" fill="currentColor"/></svg>
+                        </button>
+                        <button class="shape-btn" data-shape="chat" title="Chat Bubble">
+                            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 19 V7 C4 5.895 4.895 5 6 5 H18 C19.105 5 20 5.895 20 7 V17 C20 18.105 19.105 19 18 19 H4 Z" fill="currentColor"/></svg>
+                        </button>
+                        <button class="shape-btn" data-shape="circle" title="Perfect Circle">
+                            <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sub-group">
+                    <h3>Focus Glow</h3>
+                    <label class="toggle-container" style="margin-bottom: 10px;">
+                        <input type="checkbox" id="glow-toggle" checked>
+                        <span>Enable Highlight Glow</span>
+                    </label>
+                    <label class="toggle-container" style="margin-bottom: 10px;">
+                        <input type="checkbox" id="global-glow-toggle">
+                        <span>Global Icon Illumination</span>
+                    </label>
+                    <div class="glow-controls">
+                        <input type="range" id="glow-slider" min="0" max="100" value="8">
+                        <input type="number" id="glow-input" min="0" max="100" value="8">
+                    </div>
                 </div>
 
                 <div class="sub-group">
@@ -74,22 +112,47 @@
             </div>
         </details>
 
-        <!-- Themes Accordion -->
+        <!-- Themes & Colors Accordion -->
         <details class="settings-accordion">
-            <summary>Global Themes</summary>
+            <summary>Global Themes & Colors</summary>
             <div class="settings-content">
-                <div class="theme-buttons">
-                    <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
-                    <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
-                    <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
-                    <button class="theme-btn" data-theme="theme-custom">Custom (Uploaded)</button>
+                
+                <div class="sub-group">
+                    <h3>Base Theme</h3>
+                    <div class="theme-buttons">
+                        <button class="theme-btn" data-theme="theme-stealth">Stealth (Dark)</button>
+                        <button class="theme-btn" data-theme="theme-terminal">Terminal (Hacker)</button>
+                        <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
+                    </div>
+                </div>
+
+                <div class="sub-group" style="margin-top: 15px;">
+                    <h3>Preset Palettes</h3>
+                    <div class="palette-grid">
+                        <button class="palette-btn" data-bg="#090909" data-widget="#222230" data-accent="#af50ff" style="--swatch-bg: #090909; --swatch-accent: #af50ff;" title="Midnight Violet"></button>
+                        <button class="palette-btn" data-bg="#0f172a" data-widget="#1e293b" data-accent="#38bdf8" style="--swatch-bg: #0f172a; --swatch-accent: #38bdf8;" title="Ocean Blue"></button>
+                        <button class="palette-btn" data-bg="#064e3b" data-widget="#065f46" data-accent="#34d399" style="--swatch-bg: #064e3b; --swatch-accent: #34d399;" title="Forest Green"></button>
+                        <button class="palette-btn" data-bg="#431407" data-widget="#7c2d12" data-accent="#fb923c" style="--swatch-bg: #431407; --swatch-accent: #fb923c;" title="Sunset Orange"></button>
+                        <button class="palette-btn" data-bg="#4c0519" data-widget="#881337" data-accent="#fb7185" style="--swatch-bg: #4c0519; --swatch-accent: #fb7185;" title="Rose Pink"></button>
+                        <button class="palette-btn" data-bg="#272822" data-widget="#3e3d32" data-accent="#a6e22e" style="--swatch-bg: #272822; --swatch-accent: #a6e22e;" title="Monokai"></button>
+                    </div>
                 </div>
                 
                 <div class="sub-group" style="margin-top: 15px;">
-                    <h3>Import Theme (.css)</h3>
-                    <div id="theme-dropzone" class="dropzone">
-                        <span>Click or Drop .css file here</span>
-                        <input type="file" id="theme-file-input" accept=".css" hidden>
+                    <h3>Custom Palette</h3>
+                    <div class="color-picker-group">
+                        <label>
+                            <span>Background</span>
+                            <input type="color" id="color-bg" value="#000000">
+                        </label>
+                        <label>
+                            <span>Search Box</span>
+                            <input type="color" id="color-widget" value="#0a0a0a">
+                        </label>
+                        <label>
+                            <span>Accent / Text</span>
+                            <input type="color" id="color-accent" value="#ffffff">
+                        </label>
                     </div>
                 </div>
             </div>
