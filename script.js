@@ -7,12 +7,56 @@ const widget = document.getElementById('search-widget');
 const dragHandle = document.querySelector('.drag-handle');
 const themeButtons = document.querySelectorAll('.theme-btn');
 const searchInput = document.getElementById('search-input');
+const searchForm = document.getElementById('search-form');
 const alignButtons = document.querySelectorAll('.align-btn');
 const shapeButtons = document.querySelectorAll('.shape-btn');
 const resetBtn = document.getElementById('reset-btn');
 const paletteButtons = document.querySelectorAll('.palette-btn');
 const shortcutsContainer = document.getElementById('shortcuts-container');
-const bookmarksBar = document.getElementById('bookmarks-bar');
+const bookmarksBar = document.getElementById('bookmarks-bar'); 
+const menuBtnStyles = document.querySelectorAll('#menu-btn-styles .shape-btn');
+
+// Workspace Grid & Snap Elements
+const gridToggle = document.getElementById('grid-toggle');
+const snapToggle = document.getElementById('snap-toggle');
+const centerLinesToggle = document.getElementById('center-lines-toggle');
+const gridSizeSlider = document.getElementById('grid-size-slider');
+const gridSizeInput = document.getElementById('grid-size-input');
+
+// Search Tools
+const voiceBtn = document.getElementById('voice-search-btn');
+const lensBtn = document.getElementById('lens-search-btn');
+const lensFileInput = document.getElementById('lens-file-input');
+
+// Google Apps Drawer
+const googleAppsBtn = document.getElementById('google-apps-btn');
+const googleAppsMenu = document.getElementById('google-apps-menu');
+const appsGrid = document.getElementById('apps-grid');
+
+// Bookmarks & Drag Handles
+const bookmarksList = document.getElementById('bookmarks-list'); 
+const bmDragHandle = document.getElementById('bm-drag-handle'); 
+const bmResizeHandle = document.getElementById('bm-resize-handle'); 
+const bmWrapper = document.getElementById('bookmarks-wrapper');
+
+// Tab Group Elements
+const newTabGroupBtn = document.getElementById('new-tab-group-btn');
+const tabGroupMenu = document.getElementById('tab-group-menu');
+const tgColors = document.querySelectorAll('.tg-color');
+const tgNameInput = document.getElementById('tg-name-input');
+const tgNewTabAction = document.getElementById('tg-new-tab-action');
+const tgMoveWindowAction = document.getElementById('tg-move-window-action');
+const tgCloseAction = document.getElementById('tg-close-action');
+const tgUngroupAction = document.getElementById('tg-ungroup-action');
+const tgDeleteAction = document.getElementById('tg-delete-action');
+
+// Modal Elements
+const shortcutModal = document.getElementById('shortcut-modal');
+const shortcutTitle = document.getElementById('shortcut-modal-title');
+const shortcutNameInput = document.getElementById('shortcut-name-input');
+const shortcutUrlInput = document.getElementById('shortcut-url-input');
+const shortcutCancelBtn = document.getElementById('shortcut-cancel-btn');
+const shortcutSaveBtn = document.getElementById('shortcut-save-btn');
 
 // Glow Elements
 const glowToggle = document.getElementById('glow-toggle');
@@ -25,44 +69,309 @@ const colorBg = document.getElementById('color-bg');
 const colorWidget = document.getElementById('color-widget');
 const colorAccent = document.getElementById('color-accent');
 
-// --- Chrome Integrations (Top Sites & Bookmarks) ---
+// --- Helper: Exact Min Width Calc ---
+function getAbsoluteMinBookmarksWidth() {
+    let count = bookmarksList.querySelectorAll('.bookmark-item').length;
+    let requiredMinW = count > 0 ? (count * 32) + ((count - 1) * 8) + 10 : 0; 
+    let handleWidths = (bmDragHandle ? bmDragHandle.offsetWidth : 20) + (bmResizeHandle ? bmResizeHandle.offsetWidth : 20);
+    return requiredMinW + handleWidths;
+}
+
+// --- Voice Search Implementation ---
+if (voiceBtn) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        voiceBtn.addEventListener('click', () => {
+            voiceBtn.classList.add('listening');
+            recognition.start();
+        });
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            searchInput.value = transcript;
+            searchForm.submit();
+        };
+
+        recognition.onend = () => voiceBtn.classList.remove('listening');
+        recognition.onerror = () => voiceBtn.classList.remove('listening');
+    } else {
+        voiceBtn.style.display = 'none';
+    }
+}
+
+// --- Google Lens Search Implementation ---
+if (lensBtn && lensFileInput) {
+    lensBtn.addEventListener('click', () => lensFileInput.click());
+    lensFileInput.addEventListener('change', () => {
+        if (lensFileInput.files.length > 0) {
+            window.open('https://lens.google.com/upload', '_blank');
+        }
+    });
+}
+
+// --- Google Apps Grid Dropdown Toggle ---
+if (googleAppsBtn && googleAppsMenu) {
+    googleAppsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        googleAppsMenu.classList.toggle('hidden');
+    });
+}
+
+// --- Dynamic Shortcut & App Drawer Logic ---
+let currentEditingIndex = -1;
+let currentEditingType = 'main'; 
+
+let customShortcuts = JSON.parse(localStorage.getItem('customShortcuts'));
+if (!customShortcuts) {
+    customShortcuts = [
+        { title: "YouTube", url: "https://www.youtube.com" },
+        { title: "GitHub", url: "https://github.com" }
+    ];
+}
+
+let appDrawerShortcuts = JSON.parse(localStorage.getItem('appDrawerShortcuts'));
+if (!appDrawerShortcuts) {
+    appDrawerShortcuts = [
+        { title: "Search", url: "https://www.google.com" },
+        { title: "Maps", url: "https://maps.google.com" },
+        { title: "YouTube", url: "https://www.youtube.com" },
+        { title: "Gmail", url: "https://mail.google.com" },
+        { title: "Drive", url: "https://drive.google.com" },
+        { title: "Calendar", url: "https://calendar.google.com" }
+    ];
+}
+
+function saveShortcuts() {
+    localStorage.setItem('customShortcuts', JSON.stringify(customShortcuts));
+}
+
+function saveAppDrawer() {
+    localStorage.setItem('appDrawerShortcuts', JSON.stringify(appDrawerShortcuts));
+}
+
+function renderShortcuts() {
+    shortcutsContainer.innerHTML = '';
+    
+    customShortcuts.forEach((sc, index) => {
+        const a = document.createElement('a');
+        a.href = sc.url;
+        a.className = 'shortcut-item';
+
+        const iconDiv = document.createElement('div');
+        iconDiv.className = 'shortcut-icon';
+        
+        const img = document.createElement('img');
+        img.src = `https://www.google.com/s2/favicons?domain=${sc.url}&sz=128`;
+        
+        const title = document.createElement('div');
+        title.className = 'shortcut-title';
+        title.textContent = sc.title;
+        
+        const optsBtn = document.createElement('button');
+        optsBtn.className = 'shortcut-opts';
+        optsBtn.innerHTML = '⋮';
+        
+        const menu = document.createElement('div');
+        menu.className = 'shortcut-menu hidden';
+        menu.innerHTML = `<button class="edit-btn">Edit shortcut</button><button class="remove-btn">Remove</button>`;
+        
+        optsBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            document.querySelectorAll('.shortcut-menu').forEach(m => {
+                if (m !== menu) m.classList.add('hidden');
+            });
+            menu.classList.toggle('hidden');
+        });
+
+        menu.querySelector('.edit-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            menu.classList.add('hidden');
+            openShortcutModal(index, 'main');
+        });
+        
+        menu.querySelector('.remove-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            customShortcuts.splice(index, 1);
+            saveShortcuts();
+            renderShortcuts();
+        });
+
+        iconDiv.appendChild(img);
+        a.appendChild(iconDiv);
+        a.appendChild(title);
+        a.appendChild(optsBtn);
+        a.appendChild(menu);
+        shortcutsContainer.appendChild(a);
+    });
+
+    const addBtn = document.createElement('div');
+    addBtn.className = 'shortcut-item add-shortcut';
+    
+    const addIconDiv = document.createElement('div');
+    addIconDiv.className = 'shortcut-icon add-shortcut-btn';
+    addIconDiv.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M11 11V5H13V11H19V13H13V19H11V13H5V11H11Z"/></svg>`;
+    
+    const addTitle = document.createElement('div');
+    addTitle.className = 'shortcut-title';
+    addTitle.textContent = 'Add shortcut';
+    
+    addBtn.appendChild(addIconDiv);
+    addBtn.appendChild(addTitle);
+    
+    addBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openShortcutModal(-1, 'main');
+    });
+    
+    shortcutsContainer.appendChild(addBtn);
+}
+
+function renderAppDrawer() {
+    appsGrid.innerHTML = '';
+    
+    appDrawerShortcuts.forEach((app, index) => {
+        const a = document.createElement('a');
+        a.href = app.url;
+        a.className = 'app-item';
+
+        const img = document.createElement('img');
+        img.src = `https://www.google.com/s2/favicons?domain=${app.url}&sz=128`;
+        
+        const title = document.createElement('span');
+        title.textContent = app.title;
+        
+        const optsBtn = document.createElement('button');
+        optsBtn.className = 'shortcut-opts';
+        optsBtn.innerHTML = '⋮';
+        
+        const menu = document.createElement('div');
+        menu.className = 'shortcut-menu hidden';
+        menu.innerHTML = `<button class="edit-btn">Edit</button><button class="remove-btn">Remove</button>`;
+        
+        optsBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            document.querySelectorAll('.shortcut-menu').forEach(m => {
+                if (m !== menu) m.classList.add('hidden');
+            });
+            menu.classList.toggle('hidden');
+        });
+
+        menu.querySelector('.edit-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            menu.classList.add('hidden');
+            openShortcutModal(index, 'drawer');
+        });
+        
+        menu.querySelector('.remove-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            appDrawerShortcuts.splice(index, 1);
+            saveAppDrawer();
+            renderAppDrawer();
+        });
+
+        a.appendChild(img);
+        a.appendChild(title);
+        a.appendChild(optsBtn);
+        a.appendChild(menu);
+        appsGrid.appendChild(a);
+    });
+
+    const addAppBtn = document.createElement('a');
+    addAppBtn.href = '#';
+    addAppBtn.className = 'app-add-btn';
+    addAppBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M11 11V5H13V11H19V13H13V19H11V13H5V11H11Z"/>
+        </svg>
+        <span>Add App</span>
+    `;
+    
+    addAppBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openShortcutModal(-1, 'drawer');
+    });
+
+    appsGrid.appendChild(addAppBtn);
+}
+
+function openShortcutModal(index, type) {
+    currentEditingIndex = index;
+    currentEditingType = type;
+    const targetArray = type === 'main' ? customShortcuts : appDrawerShortcuts;
+
+    if (index === -1) {
+        shortcutTitle.textContent = type === 'main' ? "Add Shortcut" : "Add App";
+        shortcutNameInput.value = '';
+        shortcutUrlInput.value = '';
+    } else {
+        shortcutTitle.textContent = type === 'main' ? "Edit Shortcut" : "Edit App";
+        shortcutNameInput.value = targetArray[index].title;
+        shortcutUrlInput.value = targetArray[index].url;
+    }
+    shortcutModal.classList.remove('hidden');
+    shortcutNameInput.focus();
+}
+
+function closeShortcutModal() {
+    shortcutModal.classList.add('hidden');
+    currentEditingIndex = -1;
+}
+
+shortcutCancelBtn.addEventListener('click', closeShortcutModal);
+shortcutModal.addEventListener('click', (e) => {
+    if (e.target === shortcutModal) closeShortcutModal();
+});
+
+shortcutSaveBtn.addEventListener('click', () => {
+    let name = shortcutNameInput.value.trim();
+    let url = shortcutUrlInput.value.trim();
+    
+    if (!name || !url) return;
+    
+    if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+    }
+    
+    const targetArray = currentEditingType === 'main' ? customShortcuts : appDrawerShortcuts;
+
+    if (currentEditingIndex === -1) {
+        targetArray.push({ title: name, url: url });
+    } else {
+        targetArray[currentEditingIndex] = { title: name, url: url };
+    }
+    
+    if (currentEditingType === 'main') {
+        saveShortcuts();
+        renderShortcuts();
+    } else {
+        saveAppDrawer();
+        renderAppDrawer();
+    }
+    closeShortcutModal();
+});
+
+renderShortcuts();
+renderAppDrawer();
+
+// --- Chrome Integrations (Bookmarks & Tab Groups) ---
 if (typeof chrome !== 'undefined') {
     
-    // 1. Fetch Top Sites (Shortcuts)
-    if (chrome.topSites) {
-        chrome.topSites.get((sites) => {
-            const topEight = sites.slice(0, 8);
-            topEight.forEach(site => {
-                const a = document.createElement('a');
-                a.href = site.url;
-                a.className = 'shortcut-item';
-
-                const iconDiv = document.createElement('div');
-                iconDiv.className = 'shortcut-icon';
-                
-                const img = document.createElement('img');
-                const url = new URL(chrome.runtime.getURL("/_favicon/"));
-                url.searchParams.set("pageUrl", site.url);
-                url.searchParams.set("size", "32");
-                img.src = url.toString();
-                
-                const title = document.createElement('div');
-                title.className = 'shortcut-title';
-                title.textContent = site.title;
-
-                iconDiv.appendChild(img);
-                a.appendChild(iconDiv);
-                a.appendChild(title);
-                shortcutsContainer.appendChild(a);
-            });
-        });
-    }
-
-    // 2. Fetch Bookmarks Bar (Node ID "1" is typically the Bookmarks Bar)
-    if (chrome.bookmarks) {
+    if (chrome.bookmarks && bookmarksList) {
         chrome.bookmarks.getChildren("1", (bookmarks) => {
             bookmarks.forEach(bm => {
-                if (bm.url) { // Only render actual links, skip folders for simplicity
+                if (bm.url) { 
                     const a = document.createElement('a');
                     a.href = bm.url;
                     a.className = 'bookmark-item';
@@ -77,18 +386,373 @@ if (typeof chrome !== 'undefined') {
                     const title = document.createElement('span');
                     title.textContent = bm.title;
                     
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-bm';
+                    removeBtn.innerHTML = '×';
+                    removeBtn.title = 'Remove bookmark';
+                    
+                    removeBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        a.remove(); 
+                    });
+                    
                     a.appendChild(img);
                     a.appendChild(title);
-                    bookmarksBar.appendChild(a);
+                    a.appendChild(removeBtn);
+                    bookmarksList.appendChild(a);
+                }
+            });
+
+            setTimeout(() => {
+                let bmCurrentWidth = localStorage.getItem('bmWidth') || 'min';
+                let bmCurrentLeft = parseInt(localStorage.getItem('bmLeft') || '0', 10);
+                let minW = getAbsoluteMinBookmarksWidth();
+                
+                if (bmCurrentWidth === 'min') {
+                    bmCurrentWidth = minW;
+                } else {
+                    let widthNum = parseInt(bmCurrentWidth, 10);
+                    widthNum = Math.max(minW, Math.min(widthNum, bookmarksBar.clientWidth - bmCurrentLeft - 20));
+                    bmCurrentWidth = widthNum;
+                }
+                
+                bmWrapper.style.width = `${bmCurrentWidth}px`;
+                
+                let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth;
+                if (limitRight < 0) limitRight = 0;
+                if (bmCurrentLeft > limitRight) bmCurrentLeft = limitRight;
+                if (bmCurrentLeft < 0) bmCurrentLeft = 0;
+                bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`;
+                
+                localStorage.setItem('bmWidth', bmCurrentWidth);
+                localStorage.setItem('bmLeft', bmCurrentLeft);
+            }, 100);
+        });
+    }
+
+    if (newTabGroupBtn && tabGroupMenu) {
+        let activeGroupId = null;
+
+        const openMenuWithGroup = (groupId) => {
+            activeGroupId = groupId;
+            tabGroupMenu.classList.remove('hidden');
+            
+            if (chrome.tabGroups && chrome.tabGroups.get) {
+                chrome.tabGroups.get(groupId, (group) => {
+                    tgNameInput.value = group.title || '';
+                    tgColors.forEach(c => c.classList.remove('active'));
+                    const colorBtn = document.querySelector(`.tg-color[data-color="${group.color}"]`);
+                    if (colorBtn) colorBtn.classList.add('active');
+                });
+            }
+        };
+
+        newTabGroupBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            
+            if (!tabGroupMenu.classList.contains('hidden')) {
+                tabGroupMenu.classList.add('hidden');
+                activeGroupId = null;
+                return;
+            }
+
+            if (chrome.tabs && chrome.tabs.query) {
+                chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+                    const currentTab = tabs[0];
+                    if (currentTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+                        openMenuWithGroup(currentTab.groupId);
+                    } else {
+                        chrome.tabs.group({tabIds: currentTab.id}, (groupId) => {
+                            chrome.tabGroups.update(groupId, {title: "New Group", color: "grey"}, () => {
+                                openMenuWithGroup(groupId);
+                            });
+                        });
+                    }
+                });
+            }
+        });
+
+        tgNameInput.addEventListener('input', (e) => {
+            if (activeGroupId && chrome.tabGroups) {
+                chrome.tabGroups.update(activeGroupId, {title: e.target.value});
+            }
+        });
+
+        tgColors.forEach(colorBtn => {
+            colorBtn.addEventListener('click', () => {
+                tgColors.forEach(c => c.classList.remove('active'));
+                colorBtn.classList.add('active');
+                if (activeGroupId && chrome.tabGroups) {
+                    chrome.tabGroups.update(activeGroupId, {color: colorBtn.dataset.color});
                 }
             });
         });
+
+        if (tgNewTabAction) {
+            tgNewTabAction.addEventListener('click', () => {
+                if (activeGroupId) {
+                    chrome.tabs.create({}, (tab) => {
+                        chrome.tabs.group({tabIds: tab.id, groupId: activeGroupId});
+                        tabGroupMenu.classList.add('hidden');
+                    });
+                }
+            });
+        }
+        
+        if (tgMoveWindowAction) {
+            tgMoveWindowAction.addEventListener('click', () => {
+                if (activeGroupId && chrome.windows) {
+                    chrome.windows.create({focused: true}, (win) => {
+                        chrome.tabGroups.move(activeGroupId, {windowId: win.id, index: -1});
+                        tabGroupMenu.classList.add('hidden');
+                        activeGroupId = null;
+                    });
+                }
+            });
+        }
+
+        if (tgCloseAction || tgDeleteAction) {
+            const closeFunc = () => {
+                if (activeGroupId) {
+                    chrome.tabs.query({groupId: activeGroupId}, (tabs) => {
+                        chrome.tabs.remove(tabs.map(t => t.id));
+                        tabGroupMenu.classList.add('hidden');
+                        activeGroupId = null;
+                    });
+                }
+            };
+            if (tgCloseAction) tgCloseAction.addEventListener('click', closeFunc);
+            if (tgDeleteAction) tgDeleteAction.addEventListener('click', closeFunc);
+        }
+
+        if (tgUngroupAction) {
+            tgUngroupAction.addEventListener('click', () => {
+                if (activeGroupId) {
+                    chrome.tabs.query({groupId: activeGroupId}, (tabs) => {
+                        chrome.tabs.ungroup(tabs.map(t => t.id));
+                        tabGroupMenu.classList.add('hidden');
+                        activeGroupId = null;
+                    });
+                }
+            });
+        }
     }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.altKey && e.shiftKey) {
+            if (e.key === 'p' || e.key === 'P') {
+                e.preventDefault();
+                if (chrome.tabs && chrome.tabs.group) {
+                    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+                        chrome.tabs.group({tabIds: tabs[0].id}, (groupId) => {
+                            chrome.tabGroups.update(groupId, {title: "New Group", color: "grey"});
+                        });
+                    });
+                }
+            }
+            if (e.key === 'w' || e.key === 'W') {
+                e.preventDefault();
+                if (chrome.tabs) {
+                    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+                        const currentTab = tabs[0];
+                        if (currentTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+                            chrome.tabs.query({groupId: currentTab.groupId}, (groupTabs) => {
+                                chrome.tabs.remove(groupTabs.map(t => t.id));
+                            });
+                        }
+                    });
+                }
+            }
+        }
+    });
 }
 
-// --- Setup ---
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('.shortcut-menu').forEach(menu => {
+        menu.classList.add('hidden');
+    });
+    
+    if (tabGroupMenu && !tabGroupMenu.contains(e.target) && e.target !== newTabGroupBtn) {
+        tabGroupMenu.classList.add('hidden');
+    }
+
+    if (googleAppsMenu && !googleAppsMenu.contains(e.target) && e.target !== googleAppsBtn) {
+        googleAppsMenu.classList.add('hidden');
+    }
+});
+
+
+// --- Bookmarks Wrapper Drag & Resize Logic ---
+if (bmWrapper) {
+    let isDraggingBm = false;
+    let isResizingBm = false;
+    
+    let bmStartX = 0;
+    let bmStartWidth = 0;
+    
+    let bmCurrentLeft = parseInt(localStorage.getItem('bmLeft') || '0', 10);
+    let bmCurrentWidth = localStorage.getItem('bmWidth') || 'min';
+
+    bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`;
+
+    if (bmDragHandle) {
+        bmDragHandle.addEventListener('mousedown', (e) => {
+            isDraggingBm = true;
+            bmStartX = e.clientX - bmCurrentLeft;
+            bmDragHandle.style.cursor = 'grabbing';
+            document.body.style.userSelect = 'none'; 
+            e.stopPropagation();
+        });
+    }
+
+    if (bmResizeHandle) {
+        bmResizeHandle.addEventListener('mousedown', (e) => {
+            isResizingBm = true;
+            bmStartX = e.clientX;
+            bmStartWidth = bmWrapper.getBoundingClientRect().width;
+            document.body.style.userSelect = 'none';
+            e.stopPropagation();
+        });
+    }
+
+    document.addEventListener('mousemove', (e) => {
+        if (isDraggingBm) {
+            let newLeft = e.clientX - bmStartX;
+            let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth;
+            if (limitRight < 0) limitRight = 0; 
+            newLeft = Math.max(0, Math.min(newLeft, limitRight));
+            bmCurrentLeft = newLeft;
+            bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`;
+        }
+        
+        if (isResizingBm) {
+            let diff = e.clientX - bmStartX;
+            let newWidth = bmStartWidth + diff; 
+            let maxW = bookmarksBar.clientWidth - bmCurrentLeft - 20; 
+            let minW = getAbsoluteMinBookmarksWidth();
+            
+            newWidth = Math.max(minW, Math.min(newWidth, maxW));
+            bmCurrentWidth = newWidth;
+            bmWrapper.style.width = `${newWidth}px`;
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        if (isDraggingBm) {
+            isDraggingBm = false;
+            if(bmDragHandle) bmDragHandle.style.cursor = 'grab';
+            document.body.style.userSelect = '';
+            localStorage.setItem('bmLeft', bmCurrentLeft);
+        }
+        if (isResizingBm) {
+            isResizingBm = false;
+            document.body.style.userSelect = '';
+            localStorage.setItem('bmWidth', bmCurrentWidth);
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (bmWrapper && bookmarksBar) {
+            let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth;
+            if (limitRight < 0) limitRight = 0;
+            if (bmCurrentLeft > limitRight) bmCurrentLeft = limitRight;
+            if (bmCurrentLeft < 0) bmCurrentLeft = 0;
+            bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`;
+        }
+    });
+}
+
+// --- Setup & Custom Settings ---
 settingsBtn.addEventListener('click', () => settingsPanel.classList.remove('hidden'));
 closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hidden'));
+
+// --- Workspace Grid & Snap Setup ---
+let gridSize = parseInt(localStorage.getItem('gridSize') || '50', 10);
+let showGridEnabled = localStorage.getItem('showGrid') === 'true';
+let snapGridEnabled = localStorage.getItem('snapGrid') === 'true';
+let centerLinesEnabled = localStorage.getItem('centerLines') === 'true';
+
+document.documentElement.style.setProperty('--grid-size', `${gridSize}px`);
+if (gridSizeSlider) gridSizeSlider.value = gridSize;
+if (gridSizeInput) gridSizeInput.value = gridSize;
+
+if (showGridEnabled) {
+    document.body.classList.add('show-grid');
+    if (gridToggle) gridToggle.checked = true;
+}
+if (snapGridEnabled) {
+    if (snapToggle) snapToggle.checked = true;
+}
+if (centerLinesEnabled) {
+    document.body.classList.add('highlight-center');
+    if (centerLinesToggle) centerLinesToggle.checked = true;
+}
+
+if (gridToggle) {
+    gridToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            document.body.classList.add('show-grid');
+            localStorage.setItem('showGrid', 'true');
+        } else {
+            document.body.classList.remove('show-grid');
+            localStorage.setItem('showGrid', 'false');
+        }
+    });
+}
+
+if (snapToggle) {
+    snapToggle.addEventListener('change', (e) => {
+        localStorage.setItem('snapGrid', e.target.checked);
+    });
+}
+
+if (centerLinesToggle) {
+    centerLinesToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            document.body.classList.add('highlight-center');
+            localStorage.setItem('centerLines', 'true');
+        } else {
+            document.body.classList.remove('highlight-center');
+            localStorage.setItem('centerLines', 'false');
+        }
+    });
+}
+
+function updateGridSize(val) {
+    gridSize = Math.max(10, Math.min(100, parseInt(val, 10) || 50));
+    document.documentElement.style.setProperty('--grid-size', `${gridSize}px`);
+    if (gridSizeSlider) gridSizeSlider.value = gridSize;
+    if (gridSizeInput) gridSizeInput.value = gridSize;
+    localStorage.setItem('gridSize', gridSize);
+}
+
+if (gridSizeSlider) gridSizeSlider.addEventListener('input', (e) => updateGridSize(e.target.value));
+if (gridSizeInput) gridSizeInput.addEventListener('input', (e) => updateGridSize(e.target.value));
+
+// --- Menu Button Customization (SVG Map) ---
+const menuBtnIconMap = {
+    'pen': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
+    'gear': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>',
+    'sliders': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>',
+    'palette': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
+};
+
+function applyMenuBtnStyle(style) {
+    settingsBtn.innerHTML = menuBtnIconMap[style] || menuBtnIconMap['pen'];
+    
+    menuBtnStyles.forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.querySelector(`#menu-btn-styles .shape-btn[data-style="${style}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+    
+    localStorage.setItem('menuBtnStyle', style);
+}
+
+menuBtnStyles.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        applyMenuBtnStyle(e.currentTarget.dataset.style);
+    });
+});
 
 // --- Theme Management ---
 function setTheme(themeName) {
@@ -99,6 +763,10 @@ function setTheme(themeName) {
     localStorage.removeItem('customPalette');
 
     document.body.className = themeName;
+    if (showGridEnabled) document.body.classList.add('show-grid');
+    if (centerLinesEnabled) document.body.classList.add('highlight-center');
+    if (editModeToggle.checked) document.body.classList.add('edit-mode');
+
     localStorage.setItem('savedTheme', themeName);
 
     if (glowToggle.checked) document.body.classList.add('glow-enabled');
@@ -107,8 +775,6 @@ function setTheme(themeName) {
     themeButtons.forEach(btn => btn.classList.remove('active'));
     const activeBtn = document.querySelector(`.theme-btn[data-theme="${themeName}"]`);
     if (activeBtn) activeBtn.classList.add('active');
-
-    if (editModeToggle.checked) document.body.classList.add('edit-mode');
 
     setTimeout(syncPickersToTheme, 50);
 }
@@ -284,6 +950,12 @@ function applyShape(shape) {
     const activeBtn = document.querySelector(`.shape-btn[data-shape="${shape}"]`);
     if (activeBtn) activeBtn.classList.add('active');
 
+    if (shape === 'circle') {
+        widget.classList.add('is-circle');
+    } else {
+        widget.classList.remove('is-circle');
+    }
+
     localStorage.setItem('savedShape', shape);
     
     if (!editModeToggle.checked) {
@@ -298,7 +970,7 @@ shapeButtons.forEach(btn => {
     });
 });
 
-// --- Edit Mode & Position Logic ---
+// --- Edit Mode & Center-Snapping Drag Logic ---
 editModeToggle.addEventListener('change', (e) => {
     if (e.target.checked) {
         document.body.classList.add('edit-mode');
@@ -313,23 +985,71 @@ editModeToggle.addEventListener('change', (e) => {
 });
 
 let isDragging = false;
-let offsetX, offsetY;
+let startX, startY;
+let initialWidgetLeft, initialWidgetTop;
 
 dragHandle.addEventListener('mousedown', (e) => {
     isDragging = true;
     const rect = widget.getBoundingClientRect();
-    offsetX = e.clientX - rect.left;
-    offsetY = e.clientY - rect.top;
-    widget.style.transform = 'none';
+    
+    // Save starting mouse and widget coordinates
+    startX = e.clientX;
+    startY = e.clientY;
+    
+    widget.style.transform = 'none'; // Clear translate centering transform for absolute coordinate control
+    
+    initialWidgetLeft = rect.left;
+    initialWidgetTop = rect.top;
+    
+    widget.style.left = `${initialWidgetLeft}px`;
+    widget.style.top = `${initialWidgetTop}px`;
+    
+    document.body.style.userSelect = 'none';
+    e.stopPropagation();
 });
 
 document.addEventListener('mousemove', (e) => {
     if (!isDragging) return;
-    widget.style.left = `${e.clientX - offsetX}px`;
-    widget.style.top = `${e.clientY - offsetY}px`;
+    
+    let dx = e.clientX - startX;
+    let dy = e.clientY - startY;
+    
+    let targetLeft = initialWidgetLeft + dx;
+    let targetTop = initialWidgetTop + dy;
+    
+    // Center-Snapping Logic
+    if (snapToggle && snapToggle.checked) {
+        let widgetWidth = widget.offsetWidth;
+        let widgetHeight = widget.offsetHeight;
+        
+        // Calculate current exact center of the widget
+        let currentCenterX = targetLeft + (widgetWidth / 2);
+        let currentCenterY = targetTop + (widgetHeight / 2);
+        
+        // Snap center to the nearest grid step
+        let snappedCenterX = Math.round(currentCenterX / gridSize) * gridSize;
+        let snappedCenterY = Math.round(currentCenterY / gridSize) * gridSize;
+        
+        // Convert center back to top-left coordinate
+        targetLeft = snappedCenterX - (widgetWidth / 2);
+        targetTop = snappedCenterY - (widgetHeight / 2);
+    }
+    
+    widget.style.left = `${targetLeft}px`;
+    widget.style.top = `${targetTop}px`;
 });
 
-document.addEventListener('mouseup', () => isDragging = false);
+document.addEventListener('mouseup', () => {
+    if (isDragging) {
+        isDragging = false;
+        document.body.style.userSelect = '';
+        localStorage.setItem('widgetWidth', widget.style.width);
+        localStorage.setItem('widgetHeight', widget.style.height);
+        localStorage.setItem('widgetTop', widget.style.top);
+        localStorage.setItem('widgetLeft', widget.style.left);
+        localStorage.setItem('widgetTransform', widget.style.transform);
+    }
+});
 
 // --- Text Alignment Logic ---
 let currentHAlign = localStorage.getItem('savedHAlign') || 'center';
@@ -384,7 +1104,6 @@ if (savedTop) {
     widget.style.transform = savedTransform || 'none'; 
 }
 
-// Load Glow State
 const savedGlowEnabled = localStorage.getItem('glowEnabled');
 if (savedGlowEnabled !== null) {
     glowToggle.checked = savedGlowEnabled === 'true';
@@ -405,12 +1124,18 @@ if (savedGlowStrength !== null) {
     glowInput.value = savedGlowStrength;
 }
 
+const savedMenuBtnStyle = localStorage.getItem('menuBtnStyle') || 'pen';
+applyMenuBtnStyle(savedMenuBtnStyle);
+
 applyGlow();
 applyAlignment();
 applyShape(currentShape);
 
 const initialTheme = localStorage.getItem('savedTheme') || 'theme-stealth';
 document.body.className = initialTheme;
+if (showGridEnabled) document.body.classList.add('show-grid');
+if (centerLinesEnabled) document.body.classList.add('highlight-center');
+
 const activeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
 if (activeBtn) activeBtn.classList.add('active');
 if (glowToggle.checked) document.body.classList.add('glow-enabled');
@@ -427,17 +1152,28 @@ if (savedPalette) {
     setTimeout(syncPickersToTheme, 50);
 }
 
-// --- Reset to Defaults ---
+// --- Isolated Reset Logic (Protects User Shortcuts) ---
 resetBtn.addEventListener('click', () => {
-    localStorage.clear();
+    const uiKeys = [
+        'savedTheme', 'widgetWidth', 'widgetHeight', 'widgetTop', 'widgetLeft', 
+        'widgetTransform', 'glowEnabled', 'globalGlowEnabled', 'glowStrength', 
+        'customPalette', 'savedHAlign', 'savedVAlign', 'savedShape', 'menuBtnStyle', 
+        'bmLeft', 'bmWidth', 'gridSize', 'showGrid', 'snapGrid', 'centerLines'
+    ];
     
+    uiKeys.forEach(key => localStorage.removeItem(key));
+
     document.body.style.removeProperty('--bg-color');
     document.body.style.removeProperty('--widget-bg');
     document.body.style.removeProperty('--accent-color');
     document.body.style.removeProperty('--border-color');
     
     editModeToggle.checked = false;
-    document.body.classList.remove('edit-mode');
+    if (gridToggle) gridToggle.checked = false;
+    if (snapToggle) snapToggle.checked = false;
+    if (centerLinesToggle) centerLinesToggle.checked = false;
+    
+    document.body.classList.remove('edit-mode', 'show-grid', 'highlight-center');
     
     widget.style.width = '600px';
     widget.style.height = '54px';
@@ -445,10 +1181,21 @@ resetBtn.addEventListener('click', () => {
     widget.style.left = '50%';
     widget.style.transform = 'translate(-50%, -50%)';
     
+    gridSize = 50;
+    updateGridSize(50);
+    
     currentHAlign = 'center';
     currentVAlign = 'center';
     applyAlignment();
     applyShape('pill'); 
+    applyMenuBtnStyle('pen');
+
+    if (bmWrapper) {
+        bmCurrentLeft = 0;
+        bmCurrentWidth = getAbsoluteMinBookmarksWidth();
+        bmWrapper.style.transform = `translateX(0px)`;
+        bmWrapper.style.width = `${bmCurrentWidth}px`;
+    }
 
     glowToggle.checked = true;
     globalGlowToggle.checked = false;

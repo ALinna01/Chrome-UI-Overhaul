@@ -8,29 +8,149 @@
 <body class="theme-stealth glow-enabled">
     
     <main class="workspace" id="workspace">
-        <!-- NEW: Dedicated Bookmarks Bar -->
-        <nav id="bookmarks-bar" class="bookmarks-bar"></nav>
+        <!-- TOP BAR: Left Menu, Bookmarks, Right Settings & Google Apps -->
+        <header class="top-bar">
+            <div class="left-menu">
+                <button id="new-tab-group-btn" class="top-icon-btn" title="Create new tab group Alt+Shift+P">⊞</button>
+                
+                <!-- Native Chrome Tab Group Context Menu -->
+                <div id="tab-group-menu" class="hidden">
+                    <div class="tg-header">
+                        <input type="text" placeholder="Name this group" id="tg-name-input" autocomplete="off">
+                    </div>
+                    <div class="tg-colors">
+                        <div class="tg-color color-grey active" data-color="grey"></div>
+                        <div class="tg-color color-blue" data-color="blue"></div>
+                        <div class="tg-color color-red" data-color="red"></div>
+                        <div class="tg-color color-yellow" data-color="yellow"></div>
+                        <div class="tg-color color-green" data-color="green"></div>
+                        <div class="tg-color color-pink" data-color="pink"></div>
+                        <div class="tg-color color-purple" data-color="purple"></div>
+                        <div class="tg-color color-cyan" data-color="cyan"></div>
+                        <div class="tg-color color-orange" data-color="orange"></div>
+                    </div>
+                    <hr class="tg-divider">
+                    <div class="tg-action" id="tg-new-tab-action">
+                        <span class="tg-icon">⊞</span> <span class="tg-text">New tab in group</span> <span class="tg-shortcut">Alt+Shift+C</span>
+                    </div>
+                    <div class="tg-action" id="tg-move-window-action">
+                        <span class="tg-icon">⍈</span> <span class="tg-text">Move group to new window</span>
+                    </div>
+                    <div class="tg-action" id="tg-close-action">
+                        <span class="tg-icon">⨂</span> <span class="tg-text">Close group</span> <span class="tg-shortcut">Alt+Shift+W</span>
+                    </div>
+                    <hr class="tg-divider">
+                    <div class="tg-action" id="tg-ungroup-action">
+                        <span class="tg-icon">⮩</span> <span class="tg-text">Ungroup</span>
+                    </div>
+                    <div class="tg-action" id="tg-delete-action">
+                        <span class="tg-icon">🗑</span> <span class="tg-text">Delete group</span>
+                    </div>
+                    <div class="tg-footer">
+                        Your tab groups save automatically.<br>
+                        <a href="#">Learn more about tabs</a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bookmarks Bar area -->
+            <nav id="bookmarks-bar" class="bookmarks-bar">
+                <div id="bookmarks-wrapper" class="bookmarks-wrapper">
+                    <!-- MOVE Handle (Left) -->
+                    <div id="bm-drag-handle" class="bm-drag-handle" title="Drag to reposition">
+                        <svg viewBox="0 0 10 24" width="10" height="18">
+                            <path d="M 3 2 L 3 22 M 7 2 L 7 22" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        </svg>
+                    </div>
+                    
+                    <!-- The actual flex-shrinking list of bookmarks -->
+                    <div id="bookmarks-list" class="bookmarks-list"></div>
 
+                    <!-- RESIZE Handle (Right) -->
+                    <div id="bm-resize-handle" class="bm-drag-handle bm-resize-handle" title="Drag to resize width">
+                        <svg viewBox="0 0 10 24" width="10" height="18">
+                            <path d="M 3 2 L 3 22 M 7 2 L 7 22" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        </svg>
+                    </div>
+                </div>
+            </nav>
+            
+            <div class="right-menu">
+                <a href="https://mail.google.com" class="top-nav-link" target="_blank">Gmail</a>
+                <a href="https://www.google.com/imghp" class="top-nav-link" target="_blank">Images</a>
+                
+                <!-- Google Apps 9-Dot Button -->
+                <button id="google-apps-btn" class="top-icon-btn" title="App Drawer">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                        <path d="M6 8a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100-4 2 2 0 000 4zM6 14a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100-4 2 2 0 000 4zM6 20a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100-4 2 2 0 000 4z"/>
+                    </svg>
+                </button>
+
+                <!-- Custom App Drawer Dropdown Menu -->
+                <div id="google-apps-menu" class="hidden">
+                    <div class="apps-grid" id="apps-grid">
+                        <!-- Rendered via Javascript -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search Bar with Voice and Lens Tools -->
         <div id="search-widget" class="widget">
             <div class="drag-handle">DRAG</div>
             <form id="search-form" action="https://www.google.com/search" method="GET">
-                <input type="text" name="q" id="search-input" placeholder="Search the web..." autocomplete="off">
+                <input type="text" name="q" id="search-input" placeholder="Search" autocomplete="off">
+                <div class="search-tools">
+                    <button type="button" id="voice-search-btn" class="tool-btn" title="Search by voice">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+                        </svg>
+                    </button>
+                    <button type="button" id="lens-search-btn" class="tool-btn" title="Search by image">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                            <path d="M12 15c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm7-8h-2.17l-1.83-2H9L7.17 7H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 12H5V9h3.05l1.83-2h4.24l1.83 2H19v10z"/>
+                        </svg>
+                    </button>
+                    <input type="file" id="lens-file-input" accept="image/*" class="hidden">
+                </div>
             </form>
         </div>
         
-        <!-- Shortcuts Container (Top Sites) -->
+        <!-- Shortcuts Container -->
         <div id="shortcuts-container" class="shortcuts-grid"></div>
     </main>
 
-    <button id="settings-btn">Customize</button>
+    <!-- Floating Customize Button -->
+    <button id="settings-btn" title="Customize">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+    </button>
 
+    <!-- Shortcut Edit/Add Modal -->
+    <div id="shortcut-modal" class="hidden modal-backdrop">
+        <div class="modal-content">
+            <h3 id="shortcut-modal-title">Add Shortcut</h3>
+            <label>
+                Name
+                <input type="text" id="shortcut-name-input" autocomplete="off">
+            </label>
+            <label>
+                URL
+                <input type="url" id="shortcut-url-input" placeholder="https://" autocomplete="off">
+            </label>
+            <div class="modal-actions">
+                <button id="shortcut-cancel-btn" class="modal-btn secondary">Cancel</button>
+                <button id="shortcut-save-btn" class="modal-btn primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Panel -->
     <aside id="settings-panel" class="hidden">
         <div class="settings-header">
             <h2>Settings</h2>
             <button id="close-settings-btn">✕</button>
         </div>
         
-        <!-- Workspace Accordion -->
         <details class="settings-accordion">
             <summary>Workspace Setup</summary>
             <div class="settings-content">
@@ -38,14 +158,49 @@
                     <input type="checkbox" id="edit-mode-toggle">
                     <span>Enable Drag & Resize</span>
                 </label>
+                <label class="toggle-container">
+                    <input type="checkbox" id="grid-toggle">
+                    <span>Show Grid</span>
+                </label>
+                <label class="toggle-container">
+                    <input type="checkbox" id="snap-toggle">
+                    <span>Snap to Grid</span>
+                </label>
+                <label class="toggle-container">
+                    <input type="checkbox" id="center-lines-toggle">
+                    <span>Highlight Center Lines</span>
+                </label>
+                <div class="sub-group">
+                    <h3>Grid Size</h3>
+                    <div class="glow-controls">
+                        <input type="range" id="grid-size-slider" min="10" max="100" value="50">
+                        <input type="number" id="grid-size-input" min="10" max="100" value="50">
+                    </div>
+                </div>
+
+                <div class="sub-group" style="margin-top: 5px;">
+                    <h3>Customize Button Style</h3>
+                    <div class="shape-buttons" id="menu-btn-styles">
+                        <button class="shape-btn active" data-style="pen" title="Edit">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                        </button>
+                        <button class="shape-btn" data-style="gear" title="Gear">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+                        </button>
+                        <button class="shape-btn" data-style="sliders" title="Sliders">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+                        </button>
+                        <button class="shape-btn" data-style="palette" title="Palette">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                        </button>
+                    </div>
+                </div>
             </div>
         </details>
 
-        <!-- Search Bar Accordion -->
         <details class="settings-accordion">
             <summary>Search Bar Design</summary>
             <div class="settings-content">
-                
                 <div class="sub-group">
                     <h3>Shape</h3>
                     <div class="shape-buttons">
@@ -75,7 +230,7 @@
                     </label>
                     <label class="toggle-container" style="margin-bottom: 10px;">
                         <input type="checkbox" id="global-glow-toggle">
-                        <span>Global Icon Illumination</span>
+                        <span>Reactive Icon Illumination</span>
                     </label>
                     <div class="glow-controls">
                         <input type="range" id="glow-slider" min="0" max="100" value="8">
@@ -108,15 +263,12 @@
                         </button>
                     </div>
                 </div>
-
             </div>
         </details>
 
-        <!-- Themes & Colors Accordion -->
         <details class="settings-accordion">
             <summary>Global Themes & Colors</summary>
             <div class="settings-content">
-                
                 <div class="sub-group">
                     <h3>Base Theme</h3>
                     <div class="theme-buttons">
@@ -125,7 +277,6 @@
                         <button class="theme-btn" data-theme="theme-light">Corporate (Light)</button>
                     </div>
                 </div>
-
                 <div class="sub-group" style="margin-top: 15px;">
                     <h3>Preset Palettes</h3>
                     <div class="palette-grid">
@@ -137,29 +288,19 @@
                         <button class="palette-btn" data-bg="#272822" data-widget="#3e3d32" data-accent="#a6e22e" style="--swatch-bg: #272822; --swatch-accent: #a6e22e;" title="Monokai"></button>
                     </div>
                 </div>
-                
                 <div class="sub-group" style="margin-top: 15px;">
                     <h3>Custom Palette</h3>
                     <div class="color-picker-group">
-                        <label>
-                            <span>Background</span>
-                            <input type="color" id="color-bg" value="#000000">
-                        </label>
-                        <label>
-                            <span>Search Box</span>
-                            <input type="color" id="color-widget" value="#0a0a0a">
-                        </label>
-                        <label>
-                            <span>Accent / Text</span>
-                            <input type="color" id="color-accent" value="#ffffff">
-                        </label>
+                        <label><span>Background</span><input type="color" id="color-bg" value="#000000"></label>
+                        <label><span>Search Box</span><input type="color" id="color-widget" value="#0a0a0a"></label>
+                        <label><span>Accent / Text</span><input type="color" id="color-accent" value="#ffffff"></label>
                     </div>
                 </div>
             </div>
         </details>
 
         <div class="settings-footer">
-            <button id="reset-btn" class="reset-btn">Reset to Defaults</button>
+            <button id="reset-btn" class="reset-btn">Reset UI Defaults</button>
         </div>
     </aside>
 

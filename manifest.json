@@ -8,8 +8,9 @@
   },
   "permissions": [
     "storage",
-    "topSites",
     "favicon",
-    "bookmarks"
+    "bookmarks",
+    "tabs",
+    "tabGroups"
   ]
 }
