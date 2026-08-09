@@ -78,6 +78,11 @@ const hexWidget = document.getElementById('hex-widget');
 const colorAccent = document.getElementById('color-accent');
 const hexAccent = document.getElementById('hex-accent');
 
+// Import / Export Elements
+const exportBtn = document.getElementById('export-btn');
+const importBtn = document.getElementById('import-btn');
+const importFileInput = document.getElementById('import-file-input');
+
 // --- Helper: Exact Min Width Calc ---
 function getAbsoluteMinBookmarksWidth() {
     let count = bookmarksList.querySelectorAll('.bookmark-item').length;
@@ -692,19 +697,16 @@ let showGridEnabled = localStorage.getItem('showGrid') === 'true';
 let snapGridEnabled = localStorage.getItem('snapGrid') === 'true';
 let centerLinesEnabled = localStorage.getItem('centerLines') === 'true';
 
-document.documentElement.style.setProperty('--grid-size', `${gridSize}px`);
 if (gridSizeSlider) gridSizeSlider.value = gridSize;
 if (gridSizeInput) gridSizeInput.value = gridSize;
 
 if (showGridEnabled) {
-    document.body.classList.add('show-grid');
     if (gridToggle) gridToggle.checked = true;
 }
 if (snapGridEnabled) {
     if (snapToggle) snapToggle.checked = true;
 }
 if (centerLinesEnabled) {
-    document.body.classList.add('highlight-center');
     if (centerLinesToggle) centerLinesToggle.checked = true;
 }
 
@@ -1239,7 +1241,6 @@ widget.addEventListener('click', () => searchInput.focus());
 const dbName = "NewTabWorkspaceDB";
 const storeName = "wallpapers";
 
-// Simple IDB Wrapper
 function openDB() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(dbName, 1);
@@ -1286,6 +1287,12 @@ function applyWallpaper(dataUrl) {
     wpLayer.style.backgroundImage = `url(${dataUrl})`;
     removeWpBtn.classList.remove('hidden');
     uploadWpBtn.classList.add('hidden');
+    
+    // Give the browser a microsecond to render the heavy base64 string
+    // before triggering the smooth CSS transition, preventing stutter.
+    setTimeout(() => {
+        wpLayer.classList.add('loaded');
+    }, 50);
 }
 
 uploadWpBtn.addEventListener('click', () => wpFileInput.click());
@@ -1305,12 +1312,14 @@ wpFileInput.addEventListener('change', (e) => {
 
 removeWpBtn.addEventListener('click', async () => {
     await removeWallpaperDB();
-    wpLayer.style.backgroundImage = 'none';
+    wpLayer.classList.remove('loaded');
+    setTimeout(() => {
+        wpLayer.style.backgroundImage = 'none';
+    }, 1000); // match CSS transition duration
     removeWpBtn.classList.add('hidden');
     uploadWpBtn.classList.remove('hidden');
 });
 
-// Wallpaper Dimmer Control
 function updateDimmer() {
     let val = parseInt(dimmerSlider.value);
     if (isNaN(val)) val = 0;
@@ -1331,93 +1340,105 @@ dimmerInput.addEventListener('input', (e) => {
     updateDimmer();
 });
 
+// --- IMPORT / EXPORT BACKUP LOGIC ---
+exportBtn.addEventListener('click', async () => {
+    const config = {
+        localStorageData: {},
+        wallpaperData: null
+    };
 
-// --- Load Saved Data on Boot ---
+    const keysToSave = [
+        'customShortcuts', 'appDrawerShortcuts', 'widgetWidth', 'widgetHeight', 
+        'widgetTop', 'widgetLeft', 'widgetTransform', 'scWidth', 'scHeight', 
+        'scTop', 'scLeft', 'scTransform', 'glowEnabled', 'globalGlowEnabled', 
+        'glowStrength', 'customPalette', 'savedHAlign', 'savedShape', 
+        'menuBtnStyle', 'bmLeft', 'bmWidth', 'gridSize', 'showGrid', 
+        'snapGrid', 'centerLines', 'wallpaperDim', 'widgetTransparency', 'savedTheme'
+    ];
 
-// Load Search Widget Position
-const savedWidth = localStorage.getItem('widgetWidth');
-const savedHeight = localStorage.getItem('widgetHeight');
-const savedTop = localStorage.getItem('widgetTop');
-const savedLeft = localStorage.getItem('widgetLeft');
-const savedTransform = localStorage.getItem('widgetTransform');
+    keysToSave.forEach(key => {
+        const val = localStorage.getItem(key);
+        if (val !== null) config.localStorageData[key] = val;
+    });
 
-if (savedWidth) widget.style.width = savedWidth;
-if (savedHeight) widget.style.height = savedHeight;
-if (savedTop) {
-    widget.style.top = savedTop;
-    widget.style.left = savedLeft;
-    widget.style.transform = savedTransform || 'none'; 
-}
+    config.wallpaperData = await loadWallpaperDB() || null;
 
-// Load Shortcuts Container Position & Dimensions
-const savedScWidth = localStorage.getItem('scWidth');
-const savedScHeight = localStorage.getItem('scHeight');
-const savedScTop = localStorage.getItem('scTop');
-const savedScLeft = localStorage.getItem('scLeft');
-const savedScTransform = localStorage.getItem('scTransform');
-
-if (savedScWidth) shortcutsWrapper.style.width = savedScWidth;
-if (savedScHeight) shortcutsWrapper.style.height = savedScHeight;
-if (savedScTop) {
-    shortcutsWrapper.style.top = savedScTop;
-    shortcutsWrapper.style.left = savedScLeft;
-    shortcutsWrapper.style.transform = savedScTransform || 'none';
-}
-
-const savedGlowEnabled = localStorage.getItem('glowEnabled');
-if (savedGlowEnabled !== null) {
-    glowToggle.checked = savedGlowEnabled === 'true';
-} else {
-    glowToggle.checked = true;
-}
-
-const savedGlobalGlow = localStorage.getItem('globalGlowEnabled');
-if (savedGlobalGlow !== null) {
-    globalGlowToggle.checked = savedGlobalGlow === 'true';
-} else {
-    globalGlowToggle.checked = false;
-}
-
-const savedGlowStrength = localStorage.getItem('glowStrength');
-if (savedGlowStrength !== null) {
-    glowSlider.value = savedGlowStrength;
-    glowInput.value = savedGlowStrength;
-}
-
-const savedDim = localStorage.getItem('wallpaperDim');
-if (savedDim !== null) {
-    dimmerSlider.value = savedDim;
-    dimmerInput.value = savedDim;
-}
-updateDimmer();
-
-const savedTransparency = localStorage.getItem('widgetTransparency');
-if (savedTransparency !== null) {
-    transparencySlider.value = savedTransparency;
-    transparencyInput.value = savedTransparency;
-}
-updateTransparency();
-
-loadWallpaperDB().then(data => {
-    if (data) applyWallpaper(data);
+    const jsonStr = JSON.stringify(config);
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.href = url;
+    downloadAnchorNode.download = "workspace_backup.json";
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    document.body.removeChild(downloadAnchorNode);
+    URL.revokeObjectURL(url);
 });
 
-const savedMenuBtnStyle = localStorage.getItem('menuBtnStyle') || 'pen';
-applyMenuBtnStyle(savedMenuBtnStyle);
+importBtn.addEventListener('click', () => importFileInput.click());
 
+importFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+        try {
+            const config = JSON.parse(event.target.result);
+            
+            if (config.localStorageData) {
+                for (const [key, value] of Object.entries(config.localStorageData)) {
+                    localStorage.setItem(key, value);
+                }
+            }
+
+            if (config.wallpaperData !== undefined) {
+                if (config.wallpaperData === null) {
+                    await removeWallpaperDB();
+                } else {
+                    await saveWallpaperDB(config.wallpaperData);
+                }
+            }
+
+            window.location.reload();
+        } catch (err) {
+            alert("Invalid backup file! Make sure it is a valid .json file generated by this extension.");
+        }
+    };
+    reader.readAsText(file);
+});
+
+
+// --- INITIALIZATION & ASYNC RESOLUTION ---
+
+// Initialize Sliders to match localStorage data mapped in the <head>
+const savedGlowEnabled = localStorage.getItem('glowEnabled');
+if (savedGlowEnabled !== null) glowToggle.checked = savedGlowEnabled === 'true';
+
+const savedGlobalGlow = localStorage.getItem('globalGlowEnabled');
+if (savedGlobalGlow !== null) globalGlowToggle.checked = savedGlobalGlow === 'true';
+
+const savedGlowStrength = localStorage.getItem('glowStrength');
+if (savedGlowStrength !== null) { glowSlider.value = savedGlowStrength; glowInput.value = savedGlowStrength; }
+
+const savedDim = localStorage.getItem('wallpaperDim');
+if (savedDim !== null) { dimmerSlider.value = savedDim; dimmerInput.value = savedDim; }
+
+const savedTransparency = localStorage.getItem('widgetTransparency');
+if (savedTransparency !== null) { transparencySlider.value = savedTransparency; transparencyInput.value = savedTransparency; }
+
+// Fallback logic incase variables missed inline script hook
 applyGlow();
 applyAlignment();
 applyShape(currentShape);
 
 const initialTheme = localStorage.getItem('savedTheme') || 'theme-stealth';
-document.body.className = initialTheme;
-if (showGridEnabled) document.body.classList.add('show-grid');
-if (centerLinesEnabled) document.body.classList.add('highlight-center');
-
 const activeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
 if (activeBtn) activeBtn.classList.add('active');
-if (glowToggle.checked) document.body.classList.add('glow-enabled');
-if (globalGlowToggle.checked) document.body.classList.add('global-glow-enabled');
+
+const savedMenuBtnStyle = localStorage.getItem('menuBtnStyle') || 'pen';
+applyMenuBtnStyle(savedMenuBtnStyle);
 
 const savedPalette = localStorage.getItem('customPalette');
 if (savedPalette) {
@@ -1430,6 +1451,16 @@ if (savedPalette) {
     setTimeout(syncPickersToTheme, 50);
 }
 
+// RESOLVE THE WALLPAPER AND REMOVE FOUC LOCK
+loadWallpaperDB().then(data => {
+    if (data) applyWallpaper(data);
+}).finally(() => {
+    // The moment the wallpaper is retrieved (or failed), we remove the preload lock.
+    // The CSS transition handles the rest gracefully over 1 second.
+    setTimeout(() => {
+        document.body.classList.remove('preload');
+    }, 50);
+});
 
 // --- Isolated Reset Logic ---
 resetBtn.addEventListener('click', () => {
@@ -1448,6 +1479,7 @@ resetBtn.addEventListener('click', () => {
     document.body.style.removeProperty('--widget-bg');
     document.body.style.removeProperty('--accent-color');
     document.body.style.removeProperty('--border-color');
+    document.documentElement.style.removeProperty('--transparency');
     
     editModeToggle.checked = false;
     if (gridToggle) gridToggle.checked = false;
@@ -1506,8 +1538,3 @@ resetBtn.addEventListener('click', () => {
     setTheme('theme-stealth');
     searchInput.value = '';
 });
-
-// --- Prevent FOUC / Animations on Load ---
-setTimeout(() => {
-    document.body.classList.remove('preload');
-}, 150);
