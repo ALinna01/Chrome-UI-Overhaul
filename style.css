@@ -1,9 +1,5 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* FIX: Ensure body stays completely invisible during Chrome Storage boot to prevent flashes */
-body.preload { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
-body.preload * { transition: none !important; }
-
 /* --- THEME VARIABLES --- */
 :root {
     --bg-color: #000000;
@@ -57,19 +53,31 @@ body.preload * { transition: none !important; }
     --global-weight: 300; --global-spacing: 2px; --border-width: 1px;
 }
 
-/* ANTI-FLASHBANG LAYER: The absolute bottom of the page is permanently dark */
-html {
-    background-color: #050505; 
+/* --- BOOT SEQUENCE STATES (HYBRID LOGIC) --- */
+/* If wallpaper exists: Keep body hidden, no transitions until loaded */
+html.wallpaper-boot body {
+    opacity: 0 !important;
+    transition: none !important;
+}
+/* If wallpaper exists: Trigger the fade */
+html.wallpaper-boot.fade-in body {
+    opacity: 1 !important;
+    transition: opacity 0.8s ease-in-out !important;
+}
+/* If NO wallpaper: Load instantly, suppress all initial transitions */
+html.instant-boot body {
+    opacity: 1 !important;
+    transition: none !important;
 }
 
-/* The body holds all user colors and fades up cleanly over the dark HTML foundation */
-body {
+html, body {
     width: 100vw;
     height: 100vh;
     overflow: hidden;
     font-family: var(--font-family);
     background-color: var(--bg-color);
     color: var(--accent-color);
+    /* Normal transitions resume after boot sequence finishes */
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
@@ -84,7 +92,7 @@ body, input, button {
 
 body.show-grid .workspace { background-color: var(--bg-color); }
 
-/* Custom Wallpaper Engine (Synced to load instantly behind the scenes, eliminating light leaks) */
+/* Custom Wallpaper Engine */
 #wallpaper-layer, #wallpaper-dimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 0;
 }
@@ -93,7 +101,7 @@ body.show-grid .workspace { background-color: var(--bg-color); }
     background-position: center;
     background-repeat: no-repeat;
     opacity: 0; 
-    transition: none;
+    transition: opacity 0.3s ease;
 }
 #wallpaper-layer.loaded {
     opacity: 1;

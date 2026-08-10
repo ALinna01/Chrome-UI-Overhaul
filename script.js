@@ -110,22 +110,64 @@ const menuBtnIconMap = {
     'palette': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
 };
 
+// --- INDEXED DB WALLPAPER ENGINE (Moved to Global Scope) ---
+const dbName = "NewTabWorkspaceDB"; const storeName = "wallpapers";
+function openDB() { return new Promise((resolve, reject) => { const request = indexedDB.open(dbName, 1); request.onupgradeneeded = (e) => { e.target.result.createObjectStore(storeName); }; request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+async function saveWallpaperDB(base64Data) { const db = await openDB(); const tx = db.transaction(storeName, "readwrite"); tx.objectStore(storeName).put(base64Data, "bgImage"); return new Promise(resolve => tx.oncomplete = resolve); }
+async function loadWallpaperDB() { const db = await openDB(); return new Promise((resolve, reject) => { const tx = db.transaction(storeName, "readonly"); const request = tx.objectStore(storeName).get("bgImage"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+async function removeWallpaperDB() { const db = await openDB(); const tx = db.transaction(storeName, "readwrite"); tx.objectStore(storeName).delete("bgImage"); return new Promise(resolve => tx.oncomplete = resolve); }
+
+function applyWallpaper(dataUrl) {
+    if(wpLayer) wpLayer.style.backgroundImage = `url(${dataUrl})`; 
+    if(removeWpBtn) removeWpBtn.classList.remove('hidden'); 
+    if(uploadWpBtn) uploadWpBtn.classList.add('hidden');
+    requestAnimationFrame(() => { requestAnimationFrame(() => { if(wpLayer) wpLayer.classList.add('loaded'); }); });
+}
 
 // --- BOOT SEQUENCE ---
 chrome.storage.local.get(null, (data) => {
     prefs = data || {};
     
-    // Fallback default arrays if empty
-    try { customShortcuts = prefs.customShortcuts ? JSON.parse(prefs.customShortcuts) : [{ title: "YouTube", url: "https://www.youtube.com" }, { title: "GitHub", url: "https://github.com" }]; } 
-    catch(e) { customShortcuts = []; }
+    // INSTANTLY PRE-RENDER THEMES & COLORS (Route B)
+    const initialTheme = prefs.savedTheme || 'theme-corporate-dark';
+    document.body.classList.add(initialTheme);
     
-    try { appDrawerShortcuts = prefs.appDrawerShortcuts ? JSON.parse(prefs.appDrawerShortcuts) : [{ title: "Search", url: "https://www.google.com" }, { title: "Maps", url: "https://maps.google.com" }, { title: "YouTube", url: "https://www.youtube.com" }, { title: "Gmail", url: "https://mail.google.com" }, { title: "Drive", url: "https://drive.google.com" }, { title: "Calendar", url: "https://calendar.google.com" }]; } 
-    catch(e) { appDrawerShortcuts = []; }
+    if (prefs.customPalette) {
+        try {
+            const p = JSON.parse(prefs.customPalette);
+            document.body.style.setProperty('--bg-color', p.bg); 
+            document.body.style.setProperty('--widget-bg', p.widgetBg); 
+            document.body.style.setProperty('--accent-color', p.accent); 
+            document.body.style.setProperty('--border-color', p.accent);
+        } catch(e) {}
+    }
 
-    initApp();
-    // Drop the preload lock smoothly
-    document.body.classList.remove('preload');
+    try { customShortcuts = prefs.customShortcuts ? JSON.parse(prefs.customShortcuts) : [{ title: "YouTube", url: "https://www.youtube.com" }, { title: "GitHub", url: "https://github.com" }]; } catch(e) { customShortcuts = []; }
+    try { appDrawerShortcuts = prefs.appDrawerShortcuts ? JSON.parse(prefs.appDrawerShortcuts) : [{ title: "Search", url: "https://www.google.com" }, { title: "Maps", url: "https://maps.google.com" }, { title: "YouTube", url: "https://www.youtube.com" }, { title: "Gmail", url: "https://mail.google.com" }, { title: "Drive", url: "https://drive.google.com" }, { title: "Calendar", url: "https://calendar.google.com" }]; } catch(e) { appDrawerShortcuts = []; }
+
+    try {
+        initApp();
+    } catch (err) {
+        console.error("Initialization error:", err);
+    }
+    
+    // HYBRID BOOT RESOLUTION (Safely calls the global database now)
+    if (localStorage.getItem('hasWallpaper') === '1') {
+        loadWallpaperDB().then(wpData => { 
+            if (wpData) applyWallpaper(wpData); 
+        }).catch(e => console.error(e)).finally(() => {
+            document.documentElement.classList.add('fade-in');
+            setTimeout(() => {
+                document.documentElement.classList.remove('wallpaper-boot', 'fade-in');
+            }, 850);
+        });
+    } else {
+        setTimeout(() => {
+            document.documentElement.classList.remove('instant-boot');
+        }, 50);
+    }
 });
+
 
 // --- INITIALIZATION FUNCTION ---
 function initApp() {
@@ -264,8 +306,15 @@ function initApp() {
     if (prefs.clockTransparency !== undefined) { clockTransparencySlider.value = prefs.clockTransparency; clockTransparencyInput.value = prefs.clockTransparency; }
     updateClockScale(); updateClockTransparency(); applyClockStyle(currentClockStyle); updateClock();
 
-
     // --- 4. THEME & PALETTE LOGIC ---
+    function syncBgToLocal() {
+        setTimeout(() => {
+            const styles = getComputedStyle(document.body);
+            let bgHex = rgbToHex(styles.getPropertyValue('--bg-color').trim());
+            localStorage.setItem('savedBgColor', bgHex);
+        }, 50);
+    }
+
     function setTheme(themeName) {
         document.body.style.removeProperty('--bg-color'); 
         document.body.style.removeProperty('--widget-bg'); 
@@ -282,13 +331,11 @@ function initApp() {
         if (activeBtn) activeBtn.classList.add('active');
         
         setTimeout(syncPickersToTheme, 50);
+        syncBgToLocal();
     }
     themeButtons.forEach(btn => { btn.addEventListener('click', (e) => { setTheme(e.currentTarget.dataset.theme); }); });
     
-    // Apply default theme (changed from stealth to corporate-dark)
-    const initialTheme = prefs.savedTheme || 'theme-corporate-dark';
-    document.body.classList.add(initialTheme);
-    const activeThemeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
+    const activeThemeBtn = document.querySelector(`.theme-btn[data-theme="${prefs.savedTheme || 'theme-corporate-dark'}"]`);
     if (activeThemeBtn) activeThemeBtn.classList.add('active');
 
     function updatePalette() {
@@ -299,6 +346,7 @@ function initApp() {
         document.body.style.setProperty('--border-color', accent); 
         themeButtons.forEach(btn => btn.classList.remove('active'));
         const palette = { bg, widgetBg, accent }; setPref('customPalette', JSON.stringify(palette));
+        syncBgToLocal();
     }
     colorBg.addEventListener('input', (e) => { hexBg.value = e.target.value; updatePalette(); });
     colorWidget.addEventListener('input', (e) => { hexWidget.value = e.target.value; updatePalette(); });
@@ -328,12 +376,13 @@ function initApp() {
         colorBg.value = rgbToHex(styles.getPropertyValue('--bg-color').trim()); hexBg.value = colorBg.value;
         colorWidget.value = rgbToHex(styles.getPropertyValue('--widget-bg').trim()); hexWidget.value = colorWidget.value;
         colorAccent.value = rgbToHex(styles.getPropertyValue('--accent-color').trim()); hexAccent.value = colorAccent.value;
+        if (!localStorage.getItem('savedBgColor')) syncBgToLocal();
     }
 
     if (prefs.customPalette) {
         try {
             const p = JSON.parse(prefs.customPalette);
-            colorBg.value = p.bg; hexBg.value = p.bg; colorWidget.value = p.widgetBg; hexWidget.value = p.widgetBg; colorAccent.value = p.accent; hexAccent.value = p.accent; updatePalette();
+            colorBg.value = p.bg; hexBg.value = p.bg; colorWidget.value = p.widgetBg; hexWidget.value = p.widgetBg; colorAccent.value = p.accent; hexAccent.value = p.accent;
         } catch(e) { setTimeout(syncPickersToTheme, 50); }
     } else { setTimeout(syncPickersToTheme, 50); }
 
@@ -419,7 +468,6 @@ function initApp() {
         setPref('glowEnabled', glowToggle.checked); setPref('globalGlowEnabled', globalGlowToggle.checked); setPref('glowStrength', glowSlider.value);
     }
     
-    // RESTORED GLOW REAL-TIME PREVIEW
     function forceGlowPreview() { if (glowToggle.checked) widget.classList.add('force-glow'); }
     function removeGlowPreview() { widget.classList.remove('force-glow'); }
     glowSlider.addEventListener('mousedown', forceGlowPreview);
@@ -470,7 +518,6 @@ function initApp() {
     clockDragHandle.addEventListener('mousedown', (e) => { isDraggingClock = true; const rect = clockWrapper.getBoundingClientRect(); clockStartX = e.clientX; clockStartY = e.clientY; clockWrapper.style.transform = 'none'; initialClockLeft = rect.left; initialClockTop = rect.top; clockWrapper.style.left = `${initialClockLeft}px`; clockWrapper.style.top = `${initialClockTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
 
     document.addEventListener('mousemove', (e) => {
-        // Now dynamically fetching the global variables fixed the drag break
         let isSnap = snapToggle && snapToggle.checked;
         let currentGridSize = parseInt(gridSizeSlider.value) || 50;
 
@@ -506,33 +553,40 @@ function initApp() {
         if (isDraggingClock) { isDraggingClock = false; document.body.style.userSelect = ''; setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform); }
     });
 
-
-    // --- 8. WALLPAPER, EXPORT, RESET LOGIC ---
-    const dbName = "NewTabWorkspaceDB"; const storeName = "wallpapers";
-    function openDB() { return new Promise((resolve, reject) => { const request = indexedDB.open(dbName, 1); request.onupgradeneeded = (e) => { e.target.result.createObjectStore(storeName); }; request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
-    async function saveWallpaperDB(base64Data) { const db = await openDB(); const tx = db.transaction(storeName, "readwrite"); tx.objectStore(storeName).put(base64Data, "bgImage"); return new Promise(resolve => tx.oncomplete = resolve); }
-    async function loadWallpaperDB() { const db = await openDB(); return new Promise((resolve, reject) => { const tx = db.transaction(storeName, "readonly"); const request = tx.objectStore(storeName).get("bgImage"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
-    async function removeWallpaperDB() { const db = await openDB(); const tx = db.transaction(storeName, "readwrite"); tx.objectStore(storeName).delete("bgImage"); return new Promise(resolve => tx.oncomplete = resolve); }
-
-    function applyWallpaper(dataUrl) {
-        wpLayer.style.backgroundImage = `url(${dataUrl})`; removeWpBtn.classList.remove('hidden'); uploadWpBtn.classList.add('hidden');
-        setTimeout(() => { wpLayer.classList.add('loaded'); }, 50);
-    }
-
+    // --- 8. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
     uploadWpBtn.addEventListener('click', () => wpFileInput.click());
-    wpFileInput.addEventListener('change', (e) => { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = async (event) => { const base64 = event.target.result; applyWallpaper(base64); await saveWallpaperDB(base64); }; reader.readAsDataURL(file); });
-    removeWpBtn.addEventListener('click', async () => { await removeWallpaperDB(); wpLayer.classList.remove('loaded'); setTimeout(() => { wpLayer.style.backgroundImage = 'none'; }, 1000); removeWpBtn.classList.add('hidden'); uploadWpBtn.classList.remove('hidden'); });
+    wpFileInput.addEventListener('change', (e) => { 
+        const file = e.target.files[0]; if (!file) return; 
+        const reader = new FileReader(); 
+        reader.onload = async (event) => { 
+            const base64 = event.target.result; 
+            applyWallpaper(base64); 
+            await saveWallpaperDB(base64); 
+            localStorage.setItem('hasWallpaper', '1'); // Trigger hybrid fade logic
+        }; 
+        reader.readAsDataURL(file); 
+    });
+    
+    removeWpBtn.addEventListener('click', async () => { 
+        await removeWallpaperDB(); 
+        wpLayer.classList.remove('loaded'); 
+        localStorage.setItem('hasWallpaper', '0'); // Trigger hybrid instant load logic
+        setTimeout(() => { wpLayer.style.backgroundImage = 'none'; }, 1000); 
+        removeWpBtn.classList.add('hidden'); uploadWpBtn.classList.remove('hidden'); 
+    });
 
     function updateDimmer() { let val = parseInt(dimmerSlider.value); if (isNaN(val)) val = 0; if (val > 100) val = 100; if (val < 0) val = 0; document.body.style.setProperty('--wallpaper-dim', (val / 100).toFixed(2)); setPref('wallpaperDim', val); }
     dimmerSlider.addEventListener('input', (e) => { dimmerInput.value = e.target.value; updateDimmer(); });
     dimmerInput.addEventListener('input', (e) => { dimmerSlider.value = e.target.value; updateDimmer(); });
     if (prefs.wallpaperDim !== undefined) { dimmerSlider.value = prefs.wallpaperDim; dimmerInput.value = prefs.wallpaperDim; updateDimmer(); }
 
-    loadWallpaperDB().then(data => { if (data) applyWallpaper(data); });
-
     exportBtn.addEventListener('click', async () => {
         chrome.storage.local.get(null, async (data) => {
-            const config = { storageData: data, wallpaperData: await loadWallpaperDB() || null };
+            const config = { 
+                storageData: data, 
+                wallpaperData: await loadWallpaperDB() || null,
+                localData: { hasWallpaper: localStorage.getItem('hasWallpaper'), savedBgColor: localStorage.getItem('savedBgColor') }
+            };
             const jsonStr = JSON.stringify(config);
             const blob = new Blob([jsonStr], { type: "application/json" });
             const url = URL.createObjectURL(blob);
@@ -549,8 +603,13 @@ function initApp() {
                 const config = JSON.parse(event.target.result);
                 chrome.storage.local.clear(async () => {
                     if (config.storageData) { await new Promise(r => chrome.storage.local.set(config.storageData, r)); }
+                    if (config.localData) {
+                        localStorage.setItem('hasWallpaper', config.localData.hasWallpaper || '0');
+                        localStorage.setItem('savedBgColor', config.localData.savedBgColor || '#000000');
+                    }
                     if (config.wallpaperData !== undefined) {
-                        if (config.wallpaperData === null) await removeWallpaperDB(); else await saveWallpaperDB(config.wallpaperData);
+                        if (config.wallpaperData === null) await removeWallpaperDB(); 
+                        else await saveWallpaperDB(config.wallpaperData);
                     }
                     window.location.reload();
                 });
@@ -560,7 +619,13 @@ function initApp() {
     });
     importBtn.addEventListener('click', () => importFileInput.click());
 
-    resetBtn.addEventListener('click', () => { chrome.storage.local.clear(() => { window.location.reload(); }); });
+    resetBtn.addEventListener('click', () => { 
+        chrome.storage.local.clear(() => { 
+            localStorage.removeItem('hasWallpaper');
+            localStorage.removeItem('savedBgColor');
+            window.location.reload(); 
+        }); 
+    });
     
     // --- Miscellaneous Extras ---
     if (voiceBtn) {

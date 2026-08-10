@@ -4,8 +4,24 @@
     <meta charset="UTF-8">
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
+    <!-- INSTANT BOOT LOGIC (0ms flashbang prevention) -->
+    <script>
+        (function() {
+            const hasWallpaper = localStorage.getItem('hasWallpaper') === '1';
+            const bgColor = localStorage.getItem('savedBgColor') || '#000000';
+            const root = document.documentElement;
+            
+            if (hasWallpaper) {
+                root.style.backgroundColor = '#050505'; // Dark foundation for cinematic fade
+                root.classList.add('wallpaper-boot');
+            } else {
+                root.style.backgroundColor = bgColor; // Instant custom paint
+                root.classList.add('instant-boot');
+            }
+        })();
+    </script>
 </head>
-<body class="preload">
+<body>
     
     <main class="workspace" id="workspace">
         <!-- WALLPAPER LAYERS -->
@@ -166,7 +182,6 @@
             </div>
         </details>
 
-        <!-- CLOCK SECTION -->
         <details class="settings-accordion">
             <summary>Clock <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
             <div class="settings-content">
@@ -286,7 +301,6 @@
                 </div>
                 <div class="sub-group" style="margin-top: 15px;">
                     <h3>Base Theme</h3>
-                    <!-- NEW 2x3 THEME GRID -->
                     <div class="theme-buttons-grid">
                         <button class="theme-btn" data-theme="theme-corporate-dark">Corporate (Dark)</button>
                         <button class="theme-btn" data-theme="theme-corporate-light">Corporate (Light)</button>
