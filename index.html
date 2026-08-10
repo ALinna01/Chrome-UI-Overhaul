@@ -4,97 +4,9 @@
     <meta charset="UTF-8">
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
-    
-    <!-- INSTANT CSS INJECTION (Bulletproof layout engine without !important conflicts) -->
-    <script>
-        (function() {
-            const root = document.documentElement;
-            root.style.setProperty('--transparency', (localStorage.getItem('widgetTransparency') || 0) + '%');
-            root.style.setProperty('--clock-transparency', (localStorage.getItem('clockTransparency') !== null ? localStorage.getItem('clockTransparency') : 100) + '%');
-            root.style.setProperty('--glow-strength', (localStorage.getItem('glowStrength') || 8) + 'px');
-            root.style.setProperty('--wallpaper-dim', ((localStorage.getItem('wallpaperDim') || 0) / 100).toFixed(2));
-            root.style.setProperty('--grid-size', (localStorage.getItem('gridSize') || 50) + 'px');
-            root.style.setProperty('--clock-scale', localStorage.getItem('clockScale') || 1);
-
-            const css = [];
-            
-            // Search Widget Injection
-            const wTop = localStorage.getItem('widgetTop'), wLeft = localStorage.getItem('widgetLeft'), wTrans = localStorage.getItem('widgetTransform'), wW = localStorage.getItem('widgetWidth'), wH = localStorage.getItem('widgetHeight');
-            let searchCss = `#search-widget { `;
-            if (wTop) searchCss += `top: ${wTop}; left: ${wLeft}; transform: ${wTrans}; `;
-            if (wW) searchCss += `width: ${wW}; `;
-            if (wH) searchCss += `height: ${wH}; `;
-            searchCss += `}`;
-            if (wTop || wW || wH) css.push(searchCss);
-
-            // Shortcuts Injection
-            const scTop = localStorage.getItem('scTop'), scLeft = localStorage.getItem('scLeft'), scTrans = localStorage.getItem('scTransform'), scW = localStorage.getItem('scWidth'), scH = localStorage.getItem('scHeight');
-            let scCss = `#shortcuts-wrapper { `;
-            if (scTop) scCss += `top: ${scTop}; left: ${scLeft}; transform: ${scTrans}; `;
-            if (scW) scCss += `width: ${scW}; `;
-            if (scH) scCss += `height: ${scH}; `;
-            scCss += `}`;
-            if (scTop || scW || scH) css.push(scCss);
-
-            // Clock Injection
-            const cTop = localStorage.getItem('clockTop'), cLeft = localStorage.getItem('clockLeft'), cTrans = localStorage.getItem('clockTransform'), cW = localStorage.getItem('clockWidth'), cH = localStorage.getItem('clockHeight');
-            let clockCss = `#clock-wrapper { `;
-            if (cTop) clockCss += `top: ${cTop}; left: ${cLeft}; transform: ${cTrans}; `;
-            if (cW) clockCss += `width: ${cW}; `;
-            if (cH) clockCss += `height: ${cH}; `;
-            clockCss += `}`;
-            if (cTop || cW || cH) css.push(clockCss);
-
-            const clockEnabled = localStorage.getItem('clockEnabled');
-            if (clockEnabled === 'false') css.push(`#clock-wrapper { display: none; }`);
-
-            // Shape & Alignment
-            const shape = localStorage.getItem('savedShape') || 'pill';
-            const shapeValues = { 'sharp': '0px', 'soft': '12px', 'pill': '999px', 'chat': '24px 24px 24px 0px', 'circle': '999px' };
-            css.push(`#search-widget { --widget-radius: ${shapeValues[shape]}; }`);
-            
-            const align = localStorage.getItem('savedHAlign') || 'center';
-            css.push(`#search-input { text-align: ${align}; }`);
-            
-            if (css.length > 0) {
-                const style = document.createElement('style');
-                style.id = 'injected-init-styles';
-                style.innerHTML = css.join(' ');
-                document.head.appendChild(style);
-            }
-        })();
-    </script>
 </head>
 <body class="preload">
     
-    <!-- INSTANT THEME INJECTION -->
-    <script>
-        (function() {
-            const body = document.body;
-            const theme = localStorage.getItem('savedTheme') || 'theme-stealth';
-            body.className = 'preload ' + theme;
-            
-            if (localStorage.getItem('showGrid') === 'true') body.classList.add('show-grid');
-            if (localStorage.getItem('centerLines') === 'true') body.classList.add('highlight-center');
-            if (localStorage.getItem('glowEnabled') !== 'false') body.classList.add('glow-enabled');
-            if (localStorage.getItem('globalGlowEnabled') === 'true') body.classList.add('global-glow-enabled');
-
-            const clockStyle = localStorage.getItem('clockStyle') || 'minimal';
-            body.classList.add('clock-style-' + clockStyle);
-
-            const palette = localStorage.getItem('customPalette');
-            if (palette) {
-                try {
-                    const p = JSON.parse(palette);
-                    body.style.setProperty('--bg-color', p.bg);
-                    body.style.setProperty('--widget-bg', p.widgetBg);
-                    body.style.setProperty('--accent-color', p.accent);
-                    body.style.setProperty('--border-color', p.accent);
-                } catch(e){}
-            }
-        })();
-    </script>
-
     <main class="workspace" id="workspace">
         <!-- WALLPAPER LAYERS -->
         <div id="wallpaper-layer"></div>
@@ -254,6 +166,7 @@
             </div>
         </details>
 
+        <!-- CLOCK SECTION -->
         <details class="settings-accordion">
             <summary>Clock <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
             <div class="settings-content">
@@ -418,7 +331,7 @@
                         <button id="import-btn" class="modal-btn secondary" style="flex: 1;">Import</button>
                         <input type="file" id="import-file-input" accept=".json" class="hidden">
                     </div>
-                    <p style="font-size: 0.75rem; opacity: 0.6; margin-top: 10px; line-height: 1.4;">Saves your exact layout, colors, shortcuts, and wallpaper offline to your computer.</p>
+                    <p style="font-size: 0.75rem; opacity: 0.6; margin-top: 10px; line-height: 1.4;">Saves your exact layout, colors, shortcuts, and wallpaper securely offline to your local machine.</p>
                 </div>
             </div>
         </details>
