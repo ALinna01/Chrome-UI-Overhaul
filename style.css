@@ -202,6 +202,7 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
     100% { transform: scale(1); }
 }
 
+/* Circle Shape Logic (Pill expansion style) */
 .widget.is-circle #search-input { padding: 0 20px 30px 20px !important; text-align: center !important; }
 .widget.is-circle .search-tools { right: 50%; bottom: 25px; transform: translateX(50%); }
 .widget.is-circle .search-engine-icon { 
@@ -427,28 +428,46 @@ body.global-glow-enabled .bookmark-item:focus-visible {
 #close-settings-btn:hover, #close-settings-btn:focus-visible { opacity: 1; background: color-mix(in srgb, var(--accent-color) 10%, transparent); border-radius: 4px; }
 
 .settings-accordion { margin-bottom: 24px; }
+
+/* 1. Convert the summary into a clear, distinct bar */
 .settings-accordion summary {
     font-size: 0.75rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase;
-    color: var(--accent-color); opacity: 0.5;
+    color: var(--accent-color); opacity: 0.65;
     display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 12px; margin-bottom: 16px;
-    border-bottom: 1px solid color-mix(in srgb, var(--accent-color) 10%, transparent);
-    cursor: pointer; list-style: none; outline: none; transition: opacity 0.2s;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background-color: color-mix(in srgb, var(--accent-color) 4%, transparent);
+    border-radius: 6px;
+    border-left: 3px solid transparent; /* Placeholder to prevent layout shift */
+    cursor: pointer; list-style: none; outline: none; transition: all 0.2s ease;
 }
-.settings-accordion summary:hover { opacity: 0.8; }
 
-/* FIX: The missing focus ring for keyboard navigation! */
-.settings-accordion summary:focus-visible {
-    opacity: 1;
-    outline: 2px solid var(--accent-color);
-    outline-offset: 6px;
-    border-radius: 4px;
+.settings-accordion summary:hover { 
+    opacity: 1; 
+    background-color: color-mix(in srgb, var(--accent-color) 8%, transparent); 
+}
+
+.settings-accordion summary:focus-visible { 
+    opacity: 1; outline: 2px solid var(--accent-color); outline-offset: 4px; border-radius: 4px; 
 }
 
 .settings-accordion summary::-webkit-details-marker { display: none; }
+
+/* 2. The "Open" State - Creates a strong visual anchor for the eyes */
+.settings-accordion[open] summary {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    border-left: 3px solid var(--accent-color);
+}
+
 .chevron { width: 14px; height: 14px; transition: transform 0.3s ease; }
 .settings-accordion[open] summary .chevron { transform: rotate(180deg); }
-.settings-content { display: flex; flex-direction: column; gap: 20px; }
+
+/* 3. Indent the content slightly so it visually tucks under the header */
+.settings-accordion .settings-content { 
+    display: flex; flex-direction: column; gap: 20px; 
+    padding: 0 4px 8px 12px; 
+}
 
 .sub-group h3 { font-size: 0.8rem; color: var(--accent-color); opacity: 0.6; margin-bottom: 12px; font-weight: 500; }
 

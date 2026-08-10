@@ -234,16 +234,14 @@ function initApp() {
     function saveShortcuts() { setPref('customShortcuts', JSON.stringify(customShortcuts)); }
     function saveAppDrawer() { setPref('appDrawerShortcuts', JSON.stringify(appDrawerShortcuts)); }
 
+    // External fetcher for Shortcuts & Apps to ensure perfect icons regardless of history
     function getFaviconUrl(urlStr) {
-        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
-            try {
-                const favUrl = new URL(chrome.runtime.getURL("/_favicon/"));
-                favUrl.searchParams.set("pageUrl", urlStr);
-                favUrl.searchParams.set("size", "64");
-                return favUrl.toString();
-            } catch(e) {}
+        try {
+            const urlObj = new URL(urlStr);
+            return `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=128`;
+        } catch(e) {
+            return `https://www.google.com/s2/favicons?domain=${urlStr}&sz=128`;
         }
-        return `https://www.google.com/s2/favicons?domain=${urlStr}&sz=64`;
     }
 
     function renderShortcuts() {
@@ -470,31 +468,115 @@ function initApp() {
     }
 
 
-    // --- 7. SHAPE, ALIGNMENT, TRANSPARENCY & GLOW ---
+    // --- 7. LOAD POSITIONS & DIMENSIONS ---
+    if (prefs.widgetWidth) widget.style.width = prefs.widgetWidth;
+    if (prefs.widgetHeight) widget.style.height = prefs.widgetHeight;
+    if (prefs.widgetTop) { 
+        widget.style.top = prefs.widgetTop; 
+        widget.style.left = prefs.widgetLeft; 
+        widget.style.transform = 'translate(-50%, -50%)'; 
+    }
+    
+    if (prefs.scWidth) shortcutsWrapper.style.width = prefs.scWidth;
+    if (prefs.scHeight) shortcutsWrapper.style.height = prefs.scHeight;
+    if (prefs.scTop) { 
+        shortcutsWrapper.style.top = prefs.scTop; 
+        shortcutsWrapper.style.left = prefs.scLeft; 
+        shortcutsWrapper.style.transform = 'translateX(-50%)'; 
+    }
+    
+    if (prefs.clockWidth) clockWrapper.style.width = prefs.clockWidth;
+    if (prefs.clockHeight) clockWrapper.style.height = prefs.clockHeight;
+    if (prefs.clockTop) { 
+        clockWrapper.style.top = prefs.clockTop; 
+        clockWrapper.style.left = prefs.clockLeft; 
+        clockWrapper.style.transform = 'translate(-50%, -100%)'; 
+    }
+
+
+    // --- 8. SHAPE, ALIGNMENT, TRANSPARENCY & GLOW ---
     let currentShape = prefs.savedShape || 'pill';
     const shapeValues = { 'sharp': '0px', 'soft': '12px', 'pill': '999px', 'chat': '24px 24px 24px 0px', 'circle': '999px' };
     
-    const measureSpan = document.createElement('span'); measureSpan.style.visibility = 'hidden'; measureSpan.style.position = 'absolute'; measureSpan.style.whiteSpace = 'pre'; document.body.appendChild(measureSpan);
+    const measureSpan = document.createElement('span'); 
+    measureSpan.style.visibility = 'hidden'; 
+    measureSpan.style.position = 'absolute'; 
+    measureSpan.style.whiteSpace = 'pre'; 
+    document.body.appendChild(measureSpan);
+    
     function updateCircleWidth() {
         if (currentShape !== 'circle') return;
-        const inputStyles = getComputedStyle(searchInput); measureSpan.style.font = inputStyles.font; measureSpan.style.fontSize = inputStyles.fontSize; measureSpan.style.letterSpacing = inputStyles.letterSpacing;
+        
+        const inputStyles = getComputedStyle(searchInput); 
+        measureSpan.style.font = inputStyles.font; 
+        measureSpan.style.fontSize = inputStyles.fontSize; 
+        measureSpan.style.letterSpacing = inputStyles.letterSpacing;
         measureSpan.textContent = searchInput.value || searchInput.placeholder;
-        let newWidth = Math.max(150, measureSpan.offsetWidth + 80); newWidth = Math.min(newWidth, Math.min(800, window.innerWidth - 60)); widget.style.width = `${newWidth}px`;
+        
+        // 80px accounts for the padding and icons on the left/right
+        let requiredWidth = measureSpan.offsetWidth + 80; 
+        let baseDiameter = parseFloat(widget.style.height) || 150;
+        
+        // Math.max guarantees it will NEVER shrink smaller than the base circle diameter
+        let newWidth = Math.max(baseDiameter, requiredWidth); 
+        newWidth = Math.min(newWidth, Math.min(800, window.innerWidth - 60)); // Screen boundary
+        
+        widget.style.width = `${newWidth}px`;
     }
     searchInput.addEventListener('input', updateCircleWidth);
 
+    const widgetResizeObserver = new ResizeObserver(() => {
+        if (currentShape === 'circle') {
+            let currentHeight = widget.style.height;
+            if (currentHeight) {
+                widget.style.minWidth = currentHeight; // Locks the floor
+            }
+            updateCircleWidth();
+        }
+    });
+    widgetResizeObserver.observe(widget);
+
     function applyShape(shape) {
-        let oldShape = currentShape; currentShape = shape;
-        if (shape === 'circle' && oldShape !== 'circle') { setPref('preCircleWidth', widget.style.width || '600px'); setPref('preCircleHeight', widget.style.height || '54px'); widget.style.height = '150px'; updateCircleWidth(); } 
-        else if (shape !== 'circle' && oldShape === 'circle') { widget.style.width = prefs.preCircleWidth || '600px'; widget.style.height = prefs.preCircleHeight || '54px'; }
+        let oldShape = currentShape; 
+        currentShape = shape;
+        
         widget.style.setProperty('--widget-radius', shapeValues[shape] || '999px');
         shapeButtons.forEach(btn => btn.classList.remove('active'));
-        const activeBtn = document.querySelector(`.shape-btn[data-shape="${shape}"]`); if (activeBtn) activeBtn.classList.add('active');
-        if (shape === 'circle') widget.classList.add('is-circle'); else widget.classList.remove('is-circle');
+        const activeBtn = document.querySelector(`.shape-btn[data-shape="${shape}"]`); 
+        if (activeBtn) activeBtn.classList.add('active');
+        
+        if (shape === 'circle') {
+            widget.classList.add('is-circle');
+            let h = widget.style.height || '150px';
+            
+            // If they are switching from a rectangle/pill to the circle during runtime
+            if (oldShape !== 'circle' && oldShape !== shape) {
+                setPref('preCircleWidth', widget.style.width || '600px'); 
+                setPref('preCircleHeight', widget.style.height || '54px'); 
+                widget.style.height = '150px';
+                h = '150px';
+                setPref('widgetHeight', '150px'); 
+            }
+            
+            widget.style.minWidth = h; 
+            updateCircleWidth();
+        } else {
+            widget.classList.remove('is-circle');
+            widget.style.minWidth = '100px'; 
+            
+            // If they are switching back to a normal shape during runtime
+            if (oldShape === 'circle' && oldShape !== shape) {
+                let w = prefs.preCircleWidth || '600px';
+                let h = prefs.preCircleHeight || '54px';
+                widget.style.width = w; 
+                widget.style.height = h;
+                setPref('widgetWidth', w);
+                setPref('widgetHeight', h);
+            }
+        }
         setPref('savedShape', shape);
         
-        // FIX: Phase 4 Circle Logic Gate
-        if (!editModeToggle.checked && shape !== 'circle') { 
+        if (!editModeToggle.checked) { 
             setPref('widgetWidth', widget.style.width); 
             setPref('widgetHeight', widget.style.height); 
         }
@@ -547,95 +629,97 @@ function initApp() {
     if (prefs.glowStrength !== undefined) { glowSlider.value = prefs.glowStrength; glowInput.value = prefs.glowStrength; }
     applyGlowToggles(); applyGlowVisually(glowSlider.value);
 
-    // --- 8. LOAD WIDGET POSITIONS & DRAG LOGIC ---
-    // FIX: Phase 4 Circle Logic Gate
-    if (prefs.savedShape !== 'circle') {
-        if (prefs.widgetWidth) widget.style.width = prefs.widgetWidth;
-        if (prefs.widgetHeight) widget.style.height = prefs.widgetHeight;
-    }
-    if (prefs.widgetTop) { widget.style.top = prefs.widgetTop; widget.style.left = prefs.widgetLeft; widget.style.transform = prefs.widgetTransform || 'none'; }
-    
-    if (prefs.scWidth) shortcutsWrapper.style.width = prefs.scWidth;
-    if (prefs.scHeight) shortcutsWrapper.style.height = prefs.scHeight;
-    if (prefs.scTop) { shortcutsWrapper.style.top = prefs.scTop; shortcutsWrapper.style.left = prefs.scLeft; shortcutsWrapper.style.transform = prefs.scTransform || 'none'; }
-    
-    if (prefs.clockWidth) clockWrapper.style.width = prefs.clockWidth;
-    if (prefs.clockHeight) clockWrapper.style.height = prefs.clockHeight;
-    if (prefs.clockTop) { clockWrapper.style.top = prefs.clockTop; clockWrapper.style.left = prefs.clockLeft; clockWrapper.style.transform = prefs.clockTransform || 'none'; }
 
+    // --- 9. DRAG & RESIZE LOGIC ---
     editModeToggle.addEventListener('change', (e) => {
         if (e.target.checked) { document.body.classList.add('edit-mode'); } 
         else {
             document.body.classList.remove('edit-mode');
-            if (prefs.savedShape !== 'circle') {
-                setPref('widgetWidth', widget.style.width); 
-                setPref('widgetHeight', widget.style.height); 
-            }
-            setPref('widgetTop', widget.style.top); setPref('widgetLeft', widget.style.left); setPref('widgetTransform', widget.style.transform);
-            setPref('scWidth', shortcutsWrapper.style.width); setPref('scHeight', shortcutsWrapper.style.height); setPref('scTop', shortcutsWrapper.style.top); setPref('scLeft', shortcutsWrapper.style.left); setPref('scTransform', shortcutsWrapper.style.transform);
-            setPref('clockWidth', clockWrapper.style.width); setPref('clockHeight', clockWrapper.style.height); setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform);
         }
     });
 
-    let isDragging = false, startX, startY, initialWidgetLeft, initialWidgetTop;
-    dragHandle.addEventListener('pointerdown', (e) => { isDragging = true; const rect = widget.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; widget.style.transform = 'none'; initialWidgetLeft = rect.left; initialWidgetTop = rect.top; widget.style.left = `${initialWidgetLeft}px`; widget.style.top = `${initialWidgetTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
-    let isDraggingSc = false, scStartX, scStartY, initialScLeft, initialScTop;
-    scDragHandle.addEventListener('pointerdown', (e) => { isDraggingSc = true; const rect = shortcutsWrapper.getBoundingClientRect(); scStartX = e.clientX; scStartY = e.clientY; shortcutsWrapper.style.transform = 'none'; initialScLeft = rect.left; initialScTop = rect.top; shortcutsWrapper.style.left = `${initialScLeft}px`; shortcutsWrapper.style.top = `${initialScTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
-    let isDraggingClock = false, clockStartX, clockStartY, initialClockLeft, initialClockTop;
-    clockDragHandle.addEventListener('pointerdown', (e) => { isDraggingClock = true; const rect = clockWrapper.getBoundingClientRect(); clockStartX = e.clientX; clockStartY = e.clientY; clockWrapper.style.transform = 'none'; initialClockLeft = rect.left; initialClockTop = rect.top; clockWrapper.style.left = `${initialClockLeft}px`; clockWrapper.style.top = `${initialClockTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
+    let isDragging = false, startX, startY, initialLeft, initialTop, currentDragElement;
+
+    function setupDrag(handle, wrapper) {
+        handle.addEventListener('pointerdown', (e) => { 
+            isDragging = true; 
+            currentDragElement = wrapper;
+            startX = e.clientX; 
+            startY = e.clientY; 
+            
+            const style = window.getComputedStyle(wrapper);
+            initialLeft = parseFloat(style.left);
+            initialTop = parseFloat(style.top);
+            
+            document.body.style.userSelect = 'none'; 
+            e.stopPropagation(); 
+        });
+    }
+
+    setupDrag(dragHandle, widget);
+    setupDrag(scDragHandle, shortcutsWrapper);
+    setupDrag(clockDragHandle, clockWrapper);
 
     document.addEventListener('pointermove', (e) => {
+        if (!isDragging || !currentDragElement) return;
+        
         let isSnap = snapToggle && snapToggle.checked;
         let currentGridSize = parseInt(gridSizeSlider.value) || 50;
 
-        if (isDragging) {
-            let dx = e.clientX - startX; let dy = e.clientY - startY; let targetLeft = initialWidgetLeft + dx; let targetTop = initialWidgetTop + dy;
-            if (isSnap) {
-                let widgetWidth = widget.offsetWidth; let widgetHeight = widget.offsetHeight; let currentCenterX = targetLeft + (widgetWidth / 2); let currentCenterY = targetTop + (widgetHeight / 2); let screenCenterX = window.innerWidth / 2; let screenCenterY = window.innerHeight / 2; let relX = currentCenterX - screenCenterX; let relY = currentCenterY - screenCenterY;
-                let snappedRelX = Math.round(relX / currentGridSize) * currentGridSize; let snappedRelY = Math.round(relY / currentGridSize) * currentGridSize; targetLeft = (screenCenterX + snappedRelX) - (widgetWidth / 2); targetTop = (screenCenterY + snappedRelY) - (widgetHeight / 2);
-            }
-            widget.style.left = `${targetLeft}px`; widget.style.top = `${targetTop}px`;
+        let dx = e.clientX - startX; 
+        let dy = e.clientY - startY; 
+        let targetLeft = initialLeft + dx; 
+        let targetTop = initialTop + dy;
+
+        if (isSnap) {
+            let screenCenterX = window.innerWidth / 2; 
+            let screenCenterY = window.innerHeight / 2; 
+            
+            let relX = targetLeft - screenCenterX; 
+            let relY = targetTop - screenCenterY; 
+            
+            let snappedRelX = Math.round(relX / currentGridSize) * currentGridSize; 
+            let snappedRelY = Math.round(relY / currentGridSize) * currentGridSize; 
+            
+            targetLeft = screenCenterX + snappedRelX; 
+            targetTop = screenCenterY + snappedRelY;
         }
-        if (isDraggingSc) {
-            let dx = e.clientX - scStartX; let dy = e.clientY - scStartY; let targetLeft = initialScLeft + dx; let targetTop = initialScTop + dy;
-            if (isSnap) {
-                let scWidth = shortcutsWrapper.offsetWidth; let scHeight = shortcutsWrapper.offsetHeight; let currentCenterX = targetLeft + (scWidth / 2); let currentCenterY = targetTop + (scHeight / 2); let screenCenterX = window.innerWidth / 2; let screenCenterY = window.innerHeight / 2; let relX = currentCenterX - screenCenterX; let relY = currentCenterY - screenCenterY;
-                let snappedRelX = Math.round(relX / currentGridSize) * currentGridSize; let snappedRelY = Math.round(relY / currentGridSize) * currentGridSize; targetLeft = (screenCenterX + snappedRelX) - (scWidth / 2); targetTop = (screenCenterY + snappedRelY) - (scHeight / 2);
-            }
-            shortcutsWrapper.style.left = `${targetLeft}px`; shortcutsWrapper.style.top = `${targetTop}px`;
-        }
-        if (isDraggingClock) {
-            let dx = e.clientX - clockStartX; let dy = e.clientY - clockStartY; let targetLeft = initialClockLeft + dx; let targetTop = initialClockTop + dy;
-            if (isSnap) {
-                let cWidth = clockWrapper.offsetWidth; let cHeight = clockWrapper.offsetHeight; let currentCenterX = targetLeft + (cWidth / 2); let currentCenterY = targetTop + (cHeight / 2); let screenCenterX = window.innerWidth / 2; let screenCenterY = window.innerHeight / 2; let relX = currentCenterX - screenCenterX; let relY = currentCenterY - screenCenterY;
-                let snappedRelX = Math.round(relX / currentGridSize) * currentGridSize; let snappedRelY = Math.round(relY / currentGridSize) * currentGridSize; targetLeft = (screenCenterX + snappedRelX) - (cWidth / 2); targetTop = (screenCenterY + snappedRelY) - (cHeight / 2);
-            }
-            clockWrapper.style.left = `${targetLeft}px`; clockWrapper.style.top = `${targetTop}px`;
-        }
+        
+        currentDragElement.style.left = `${targetLeft}px`; 
+        currentDragElement.style.top = `${targetTop}px`;
     });
 
     function stopDragging() {
-        if (isDragging) { 
+        if (isDragging && currentDragElement) { 
             isDragging = false; 
             document.body.style.userSelect = ''; 
-            if (prefs.savedShape !== 'circle') {
+            
+            if (currentDragElement === widget) {
                 setPref('widgetWidth', widget.style.width); 
                 setPref('widgetHeight', widget.style.height); 
+                setPref('widgetTop', widget.style.top); 
+                setPref('widgetLeft', widget.style.left); 
+            } else if (currentDragElement === shortcutsWrapper) {
+                setPref('scWidth', shortcutsWrapper.style.width); 
+                setPref('scHeight', shortcutsWrapper.style.height); 
+                setPref('scTop', shortcutsWrapper.style.top); 
+                setPref('scLeft', shortcutsWrapper.style.left); 
+            } else if (currentDragElement === clockWrapper) {
+                setPref('clockWidth', clockWrapper.style.width); 
+                setPref('clockHeight', clockWrapper.style.height); 
+                setPref('clockTop', clockWrapper.style.top); 
+                setPref('clockLeft', clockWrapper.style.left); 
             }
-            setPref('widgetTop', widget.style.top); 
-            setPref('widgetLeft', widget.style.left); 
-            setPref('widgetTransform', widget.style.transform); 
+            currentDragElement = null;
         }
-        if (isDraggingSc) { isDraggingSc = false; document.body.style.userSelect = ''; setPref('scWidth', shortcutsWrapper.style.width); setPref('scHeight', shortcutsWrapper.style.height); setPref('scTop', shortcutsWrapper.style.top); setPref('scLeft', shortcutsWrapper.style.left); setPref('scTransform', shortcutsWrapper.style.transform); }
-        if (isDraggingClock) { isDraggingClock = false; document.body.style.userSelect = ''; setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform); }
     }
+    
     document.addEventListener('pointerup', stopDragging);
     document.addEventListener('pointercancel', stopDragging);
 
-    // --- 9. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
+    // --- 10. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
     uploadWpBtn.addEventListener('click', () => wpFileInput.click());
     
-    // FIX: Phase 4 Wallpaper Safe State Sync
     wpFileInput.addEventListener('change', (e) => { 
         const file = e.target.files[0]; if (!file) return; 
         const reader = new FileReader(); 
@@ -752,7 +836,13 @@ function initApp() {
                 if (bm.url) { 
                     const a = document.createElement('a'); a.href = bm.url; a.className = 'bookmark-item';
                     const img = document.createElement('img'); img.className = 'bookmark-icon';
-                    const url = new URL(chrome.runtime.getURL("/_favicon/")); url.searchParams.set("pageUrl", bm.url); url.searchParams.set("size", "16"); img.src = url.toString();
+                    
+                    // Safely handles internal bookmark favicons
+                    const url = new URL(chrome.runtime.getURL("/_favicon/")); 
+                    url.searchParams.set("pageUrl", bm.url); 
+                    url.searchParams.set("size", "16"); 
+                    img.src = url.toString();
+                    
                     const title = document.createElement('span'); title.textContent = bm.title;
                     const removeBtn = document.createElement('button'); removeBtn.className = 'remove-bm'; removeBtn.innerHTML = '×'; removeBtn.title = 'Remove bookmark';
                     
