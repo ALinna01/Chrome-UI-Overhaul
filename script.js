@@ -4,26 +4,34 @@ const closeSettingsBtn = document.getElementById('close-settings-btn');
 const settingsPanel = document.getElementById('settings-panel');
 const editModeToggle = document.getElementById('edit-mode-toggle');
 const widget = document.getElementById('search-widget');
-const dragHandle = document.querySelector('.drag-handle');
+const dragHandle = document.getElementById('widget-drag-handle'); 
 const themeButtons = document.querySelectorAll('.theme-btn');
 const searchInput = document.getElementById('search-input');
 const searchForm = document.getElementById('search-form');
 const alignButtons = document.querySelectorAll('.align-btn');
-const shapeButtons = document.querySelectorAll('.shape-btn');
+
+// FIX: Strictly select only Search Bar shape buttons
+const shapeButtons = document.querySelectorAll('.shape-btn[data-shape]'); 
+
 const resetBtn = document.getElementById('reset-btn');
 const paletteButtons = document.querySelectorAll('.palette-btn');
 const shortcutsWrapper = document.getElementById('shortcuts-wrapper');
 const shortcutsGrid = document.getElementById('shortcuts-grid');
-const scDragHandle = document.getElementById('sc-drag-handle');
+const scDragHandle = document.getElementById('sc-drag-handle'); 
 const bookmarksBar = document.getElementById('bookmarks-bar'); 
 const menuBtnStyles = document.querySelectorAll('#menu-btn-styles .shape-btn');
 
 // Clock Elements
 const clockWrapper = document.getElementById('clock-wrapper');
 const clockDisplay = document.getElementById('clock-display');
-const clockDragHandle = document.getElementById('clock-drag-handle');
+const clockDragHandle = document.getElementById('clock-drag-handle'); 
 const clockToggle = document.getElementById('clock-toggle');
 const clockFormatToggle = document.getElementById('clock-format-toggle');
+const clockStyleButtons = document.querySelectorAll('#clock-style-buttons .shape-btn');
+const clockScaleSlider = document.getElementById('clock-scale-slider');
+const clockScaleInput = document.getElementById('clock-scale-input');
+const clockTransparencySlider = document.getElementById('clock-transparency-slider');
+const clockTransparencyInput = document.getElementById('clock-transparency-input');
 
 // Workspace Grid & Snap Elements
 const gridToggle = document.getElementById('grid-toggle');
@@ -99,10 +107,30 @@ function getAbsoluteMinBookmarksWidth() {
 }
 
 // --- MINIMALIST CLOCK LOGIC ---
+let currentClockStyle = localStorage.getItem('clockStyle') || 'minimal';
+
+function applyClockStyle(style) {
+    document.body.classList.remove('clock-style-minimal', 'clock-style-stacked', 'clock-style-terminal', 'clock-style-calendar');
+    document.body.classList.add('clock-style-' + style);
+    currentClockStyle = style;
+    localStorage.setItem('clockStyle', style);
+    
+    clockStyleButtons.forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.querySelector(`#clock-style-buttons .shape-btn[data-style="${style}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+    
+    updateClock(); // Immediately redraw the clock typography
+}
+
+clockStyleButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => applyClockStyle(e.target.dataset.style));
+});
+
 function updateClock() {
     const now = new Date();
     let hours = now.getHours();
     let minutes = now.getMinutes();
+    let seconds = now.getSeconds();
     const is24h = clockFormatToggle.checked;
 
     let ampm = '';
@@ -115,7 +143,21 @@ function updateClock() {
     }
     
     minutes = minutes < 10 ? '0' + minutes : minutes;
-    clockDisplay.textContent = `${hours}:${minutes}${ampm}`;
+    seconds = seconds < 10 ? '0' + seconds : seconds;
+
+    const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const dateStr = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+
+    if (currentClockStyle === 'stacked') {
+        clockDisplay.innerHTML = `<div>${hours}</div><div>${minutes}</div>`;
+    } else if (currentClockStyle === 'terminal') {
+        clockDisplay.textContent = `[ ${hours} : ${minutes} : ${seconds}${ampm} ]`;
+    } else if (currentClockStyle === 'calendar') {
+        clockDisplay.innerHTML = `<div class="clock-time">${hours}:${minutes}${ampm}</div><div class="clock-date">${dateStr}</div>`;
+    } else {
+        clockDisplay.textContent = `${hours}:${minutes}${ampm}`;
+    }
 }
 setInterval(updateClock, 1000);
 updateClock();
@@ -134,6 +176,42 @@ clockFormatToggle.addEventListener('change', (e) => {
     updateClock();
 });
 
+function updateClockScale() {
+    let val = parseFloat(clockScaleSlider.value);
+    if (isNaN(val)) val = 1;
+    document.documentElement.style.setProperty('--clock-scale', val);
+    localStorage.setItem('clockScale', val);
+}
+
+clockScaleSlider.addEventListener('input', (e) => {
+    clockScaleInput.value = e.target.value;
+    updateClockScale();
+});
+clockScaleInput.addEventListener('input', (e) => {
+    clockScaleSlider.value = e.target.value;
+    updateClockScale();
+});
+
+function updateClockTransparency() {
+    let val = parseInt(clockTransparencySlider.value);
+    if (isNaN(val)) val = 100;
+    if (val > 100) val = 100;
+    if (val < 0) val = 0;
+
+    document.documentElement.style.setProperty('--clock-transparency', `${val}%`);
+    localStorage.setItem('clockTransparency', val);
+}
+
+clockTransparencySlider.addEventListener('input', (e) => {
+    clockTransparencyInput.value = e.target.value;
+    updateClockTransparency();
+});
+clockTransparencyInput.addEventListener('input', (e) => {
+    clockTransparencySlider.value = e.target.value;
+    updateClockTransparency();
+});
+
+
 // Load Clock Settings
 const savedClockEnabled = localStorage.getItem('clockEnabled');
 if (savedClockEnabled !== null) {
@@ -147,7 +225,22 @@ if (savedClock24h !== null) {
 } else {
     clockFormatToggle.checked = true; // Default 24h
 }
-updateClock();
+
+const savedClockScale = localStorage.getItem('clockScale');
+if (savedClockScale !== null) {
+    clockScaleSlider.value = savedClockScale;
+    clockScaleInput.value = savedClockScale;
+}
+updateClockScale();
+
+const savedClockTransparency = localStorage.getItem('clockTransparency');
+if (savedClockTransparency !== null) {
+    clockTransparencySlider.value = savedClockTransparency;
+    clockTransparencyInput.value = savedClockTransparency;
+}
+updateClockTransparency();
+
+applyClockStyle(currentClockStyle);
 
 
 // --- Voice Search Implementation (Now Toggleable) ---
@@ -845,7 +938,10 @@ function setTheme(themeName) {
     document.body.style.removeProperty('--border-color');
     localStorage.removeItem('customPalette');
 
-    document.body.className = themeName;
+    // Remove old theme classes, keep clock style classes intact
+    document.body.classList.remove('theme-stealth', 'theme-terminal', 'theme-light');
+    document.body.classList.add(themeName);
+    
     if (showGridEnabled) document.body.classList.add('show-grid');
     if (centerLinesEnabled) document.body.classList.add('highlight-center');
     if (editModeToggle.checked) document.body.classList.add('edit-mode');
@@ -1136,7 +1232,9 @@ editModeToggle.addEventListener('change', (e) => {
         localStorage.setItem('scLeft', shortcutsWrapper.style.left);
         localStorage.setItem('scTransform', shortcutsWrapper.style.transform);
 
-        // Save Clock Position
+        // Save Clock Position & RESIZE dimensions
+        localStorage.setItem('clockWidth', clockWrapper.style.width);
+        localStorage.setItem('clockHeight', clockWrapper.style.height);
         localStorage.setItem('clockTop', clockWrapper.style.top);
         localStorage.setItem('clockLeft', clockWrapper.style.left);
         localStorage.setItem('clockTransform', clockWrapper.style.transform);
@@ -1477,7 +1575,8 @@ exportBtn.addEventListener('click', async () => {
         'glowStrength', 'customPalette', 'savedHAlign', 'savedShape', 
         'menuBtnStyle', 'bmLeft', 'bmWidth', 'gridSize', 'showGrid', 
         'snapGrid', 'centerLines', 'wallpaperDim', 'widgetTransparency', 'savedTheme',
-        'clockTop', 'clockLeft', 'clockTransform', 'clockEnabled', 'clock24h'
+        'clockTop', 'clockLeft', 'clockTransform', 'clockWidth', 'clockHeight',
+        'clockEnabled', 'clock24h', 'clockStyle', 'clockScale', 'clockTransparency'
     ];
 
     keysToSave.forEach(key => {
@@ -1558,8 +1657,8 @@ applyAlignment();
 applyShape(currentShape);
 
 const initialTheme = localStorage.getItem('savedTheme') || 'theme-stealth';
-const activeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
-if (activeBtn) activeBtn.classList.add('active');
+const activeThemeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
+if (activeThemeBtn) activeThemeBtn.classList.add('active');
 
 const savedMenuBtnStyle = localStorage.getItem('menuBtnStyle') || 'pen';
 applyMenuBtnStyle(savedMenuBtnStyle);
@@ -1595,7 +1694,8 @@ resetBtn.addEventListener('click', () => {
         'savedHAlign', 'savedShape', 'menuBtnStyle', 'bmLeft', 'bmWidth', 
         'gridSize', 'showGrid', 'snapGrid', 'centerLines', 'wallpaperDim',
         'widgetTransparency', 'clockTop', 'clockLeft', 'clockTransform', 
-        'clockEnabled', 'clock24h'
+        'clockWidth', 'clockHeight', 'clockEnabled', 'clock24h', 'clockStyle', 
+        'clockScale', 'clockTransparency'
     ];
     
     uiKeys.forEach(key => localStorage.removeItem(key));
@@ -1605,6 +1705,8 @@ resetBtn.addEventListener('click', () => {
     document.body.style.removeProperty('--accent-color');
     document.body.style.removeProperty('--border-color');
     document.documentElement.style.removeProperty('--transparency');
+    document.documentElement.style.removeProperty('--clock-transparency');
+    document.documentElement.style.removeProperty('--clock-scale');
     
     editModeToggle.checked = false;
     if (gridToggle) gridToggle.checked = false;
@@ -1632,12 +1734,25 @@ resetBtn.addEventListener('click', () => {
     shortcutsWrapper.style.transform = 'translate(-50%, 0)';
 
     // Reset Clock
+    clockWrapper.style.width = '';
+    clockWrapper.style.height = '';
     clockWrapper.style.top = 'calc(50% - 100px)';
     clockWrapper.style.left = '50%';
     clockWrapper.style.transform = 'translate(-50%, -100%)';
+    
     clockToggle.checked = true;
     clockFormatToggle.checked = true;
     clockWrapper.style.display = 'flex';
+    
+    clockScaleSlider.value = 1;
+    clockScaleInput.value = 1;
+    updateClockScale();
+
+    clockTransparencySlider.value = 100;
+    clockTransparencyInput.value = 100;
+    updateClockTransparency();
+
+    applyClockStyle('minimal');
     updateClock();
     
     gridSize = 50;

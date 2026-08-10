@@ -14,6 +14,8 @@
     --grid-size: 50px;
     --wallpaper-dim: 0;
     --transparency: 0%;
+    --clock-transparency: 100%;
+    --clock-scale: 1;
 }
 
 .theme-stealth {
@@ -53,7 +55,7 @@ html, body {
 
 body.show-grid .workspace { background-color: var(--bg-color); }
 
-/* Custom Wallpaper Engine (Cinematic Fade Update) */
+/* Custom Wallpaper Engine */
 #wallpaper-layer, #wallpaper-dimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 0;
 }
@@ -73,7 +75,7 @@ body.show-grid .workspace { background-color: var(--bg-color); }
     transition: opacity 0.2s ease, background-color 0.3s ease;
 }
 
-/* Grid lines sit above wallpaper */
+/* Grid lines */
 body.show-grid .workspace::before {
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background-image: 
@@ -92,20 +94,30 @@ body.highlight-center .workspace::after {
     opacity: 0.3; z-index: 2;
 }
 
-/* --- MINIMALIST CLOCK --- */
+/* --- MINIMALIST CLOCK & 4 STYLES --- */
 .clock-wrapper {
     position: absolute; top: calc(50% - 100px); left: 50%; transform: translate(-50%, -100%);
     z-index: 15; padding: 10px 30px; border-radius: 8px;
+    background-color: color-mix(in srgb, transparent var(--clock-transparency), var(--widget-bg));
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     transition: background-color 0.3s ease, border-color 0.3s ease, opacity 0.2s ease;
+    min-width: max-content; min-height: max-content;
 }
 .clock-display {
-    font-size: 4rem; font-weight: 300; color: var(--accent-color);
-    letter-spacing: 2px; user-select: none; transition: text-shadow 0.3s ease, opacity 0.2s ease;
+    color: var(--accent-color); text-align: center;
+    user-select: none; transition: text-shadow 0.3s ease, opacity 0.2s ease;
 }
 body.glow-enabled .clock-wrapper:hover .clock-display {
     text-shadow: 0 0 calc(var(--glow-strength) * 1.2) color-mix(in srgb, var(--accent-color) 80%, transparent);
 }
+
+/* True Font Scaling (Calculated via CSS variables to prevent cutoff) */
+body.clock-style-minimal .clock-display { font-size: calc(5rem * var(--clock-scale)); font-weight: 300; letter-spacing: 2px; }
+body.clock-style-stacked .clock-display { font-size: calc(5.5rem * var(--clock-scale)); font-weight: 800; line-height: 0.85; letter-spacing: -2px; display: flex; flex-direction: column; align-items: center; }
+body.clock-style-terminal .clock-display { font-family: 'Courier New', Courier, monospace; font-size: calc(3rem * var(--clock-scale)); font-weight: bold; letter-spacing: 4px; }
+body.clock-style-calendar .clock-display { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+body.clock-style-calendar .clock-time { font-size: calc(4.5rem * var(--clock-scale)); font-weight: 500; letter-spacing: 1px; line-height: 1; }
+body.clock-style-calendar .clock-date { font-size: calc(1.1rem * var(--clock-scale)); font-weight: 600; letter-spacing: 4px; margin-top: 8px; opacity: 0.6; }
 
 /* --- WIDGET --- */
 .widget {
@@ -403,13 +415,13 @@ body.global-glow-enabled .bookmark-item:hover {
 
 /* Controls & Buttons */
 .glow-controls { display: flex; gap: 12px; align-items: center; }
-#glow-slider, #dimmer-slider, #transparency-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
-#glow-slider:hover, #dimmer-slider:hover, #transparency-slider:hover { opacity: 1; }
-#glow-input, #dimmer-input, #transparency-input {
+#glow-slider, #dimmer-slider, #transparency-slider, #clock-scale-slider, #clock-transparency-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
+#glow-slider:hover, #dimmer-slider:hover, #transparency-slider:hover, #clock-scale-slider:hover, #clock-transparency-slider:hover { opacity: 1; }
+#glow-input, #dimmer-input, #transparency-input, #clock-scale-input, #clock-transparency-input {
     width: 50px; background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
     color: var(--accent-color); padding: 4px; border-radius: 4px; text-align: center; outline: none; font-size: 0.85rem;
 }
-#glow-input:focus, #dimmer-input:focus, #transparency-input:focus { border-color: var(--accent-color); }
+#glow-input:focus, #dimmer-input:focus, #transparency-input:focus, #clock-scale-input:focus, #clock-transparency-input:focus { border-color: var(--accent-color); }
 
 .theme-buttons { display: flex; flex-direction: column; gap: 8px; }
 .theme-btn { 
@@ -425,6 +437,7 @@ body.global-glow-enabled .bookmark-item:hover {
     background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
     color: var(--accent-color); opacity: 0.5; padding: 8px; cursor: pointer;
     border-radius: 6px; flex: 1; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+    font-size: 0.7rem; font-weight: bold;
 }
 .shape-btn:hover, .align-btn:hover { opacity: 0.8; background: color-mix(in srgb, var(--accent-color) 5%, transparent); }
 .shape-btn.active, .align-btn.active { opacity: 1; border-color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 10%, transparent); }
@@ -477,6 +490,7 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid color-mix(in srgb,
     border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
 }
 body.edit-mode .drag-handle { display: block; }
+
 body.edit-mode .widget {
     border: 1px dashed var(--accent-color); padding: 5px; 
     background: color-mix(in srgb, transparent var(--transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
@@ -495,8 +509,9 @@ body.edit-mode .shortcuts-wrapper .drag-handle {
 
 body.edit-mode .clock-wrapper {
     border: 1px dashed var(--accent-color); 
-    background: color-mix(in srgb, transparent var(--transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
+    background: color-mix(in srgb, transparent var(--clock-transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     padding-top: 25px;
+    resize: both; overflow: hidden;
 }
 body.edit-mode .clock-wrapper .drag-handle {
     position: absolute; top: 0; left: 0; right: 0; border-top-left-radius: 8px; border-top-right-radius: 8px;
