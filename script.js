@@ -234,12 +234,24 @@ function initApp() {
     function saveShortcuts() { setPref('customShortcuts', JSON.stringify(customShortcuts)); }
     function saveAppDrawer() { setPref('appDrawerShortcuts', JSON.stringify(appDrawerShortcuts)); }
 
+    function getFaviconUrl(urlStr) {
+        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+            try {
+                const favUrl = new URL(chrome.runtime.getURL("/_favicon/"));
+                favUrl.searchParams.set("pageUrl", urlStr);
+                favUrl.searchParams.set("size", "64");
+                return favUrl.toString();
+            } catch(e) {}
+        }
+        return `https://www.google.com/s2/favicons?domain=${urlStr}&sz=64`;
+    }
+
     function renderShortcuts() {
         shortcutsGrid.innerHTML = '';
         customShortcuts.forEach((sc, index) => {
             const a = document.createElement('a'); a.href = sc.url; a.className = 'shortcut-item';
             const iconDiv = document.createElement('div'); iconDiv.className = 'shortcut-icon';
-            const img = document.createElement('img'); img.src = `https://www.google.com/s2/favicons?domain=${sc.url}&sz=128`;
+            const img = document.createElement('img'); img.src = getFaviconUrl(sc.url);
             const title = document.createElement('div'); title.className = 'shortcut-title'; title.textContent = sc.title;
             const optsBtn = document.createElement('button'); optsBtn.className = 'shortcut-opts'; optsBtn.innerHTML = '⋮';
             const menu = document.createElement('div'); menu.className = 'shortcut-menu hidden'; menu.innerHTML = `<button class="edit-btn">Edit shortcut</button><button class="remove-btn">Remove</button>`;
@@ -258,7 +270,7 @@ function initApp() {
         appsGrid.innerHTML = '';
         appDrawerShortcuts.forEach((app, index) => {
             const a = document.createElement('a'); a.href = app.url; a.className = 'app-item';
-            const img = document.createElement('img'); img.src = `https://www.google.com/s2/favicons?domain=${app.url}&sz=128`;
+            const img = document.createElement('img'); img.src = getFaviconUrl(app.url);
             const title = document.createElement('span'); title.textContent = app.title;
             const optsBtn = document.createElement('button'); optsBtn.className = 'shortcut-opts'; optsBtn.innerHTML = '⋮';
             const menu = document.createElement('div'); menu.className = 'shortcut-menu hidden'; menu.innerHTML = `<button class="edit-btn">Edit</button><button class="remove-btn">Remove</button>`;
@@ -480,7 +492,12 @@ function initApp() {
         const activeBtn = document.querySelector(`.shape-btn[data-shape="${shape}"]`); if (activeBtn) activeBtn.classList.add('active');
         if (shape === 'circle') widget.classList.add('is-circle'); else widget.classList.remove('is-circle');
         setPref('savedShape', shape);
-        if (!editModeToggle.checked) { setPref('widgetWidth', widget.style.width); setPref('widgetHeight', widget.style.height); }
+        
+        // FIX: Phase 4 Circle Logic Gate
+        if (!editModeToggle.checked && shape !== 'circle') { 
+            setPref('widgetWidth', widget.style.width); 
+            setPref('widgetHeight', widget.style.height); 
+        }
     }
     shapeButtons.forEach(btn => { btn.addEventListener('click', (e) => { applyShape(e.currentTarget.dataset.shape); }); });
     applyShape(currentShape);
@@ -511,7 +528,6 @@ function initApp() {
     function forceGlowPreview() { if (glowToggle.checked) widget.classList.add('force-glow'); }
     function removeGlowPreview() { widget.classList.remove('force-glow'); }
     
-    // Updated preview touch/mouse listeners
     glowSlider.addEventListener('pointerdown', forceGlowPreview);
     glowSlider.addEventListener('pointerup', removeGlowPreview);
     glowSlider.addEventListener('pointercancel', removeGlowPreview);
@@ -531,9 +547,12 @@ function initApp() {
     if (prefs.glowStrength !== undefined) { glowSlider.value = prefs.glowStrength; glowInput.value = prefs.glowStrength; }
     applyGlowToggles(); applyGlowVisually(glowSlider.value);
 
-    // --- 8. LOAD WIDGET POSITIONS & DRAG LOGIC (Pointer Events) ---
-    if (prefs.widgetWidth) widget.style.width = prefs.widgetWidth;
-    if (prefs.widgetHeight) widget.style.height = prefs.widgetHeight;
+    // --- 8. LOAD WIDGET POSITIONS & DRAG LOGIC ---
+    // FIX: Phase 4 Circle Logic Gate
+    if (prefs.savedShape !== 'circle') {
+        if (prefs.widgetWidth) widget.style.width = prefs.widgetWidth;
+        if (prefs.widgetHeight) widget.style.height = prefs.widgetHeight;
+    }
     if (prefs.widgetTop) { widget.style.top = prefs.widgetTop; widget.style.left = prefs.widgetLeft; widget.style.transform = prefs.widgetTransform || 'none'; }
     
     if (prefs.scWidth) shortcutsWrapper.style.width = prefs.scWidth;
@@ -548,7 +567,11 @@ function initApp() {
         if (e.target.checked) { document.body.classList.add('edit-mode'); } 
         else {
             document.body.classList.remove('edit-mode');
-            setPref('widgetWidth', widget.style.width); setPref('widgetHeight', widget.style.height); setPref('widgetTop', widget.style.top); setPref('widgetLeft', widget.style.left); setPref('widgetTransform', widget.style.transform);
+            if (prefs.savedShape !== 'circle') {
+                setPref('widgetWidth', widget.style.width); 
+                setPref('widgetHeight', widget.style.height); 
+            }
+            setPref('widgetTop', widget.style.top); setPref('widgetLeft', widget.style.left); setPref('widgetTransform', widget.style.transform);
             setPref('scWidth', shortcutsWrapper.style.width); setPref('scHeight', shortcutsWrapper.style.height); setPref('scTop', shortcutsWrapper.style.top); setPref('scLeft', shortcutsWrapper.style.left); setPref('scTransform', shortcutsWrapper.style.transform);
             setPref('clockWidth', clockWrapper.style.width); setPref('clockHeight', clockWrapper.style.height); setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform);
         }
@@ -592,7 +615,17 @@ function initApp() {
     });
 
     function stopDragging() {
-        if (isDragging) { isDragging = false; document.body.style.userSelect = ''; setPref('widgetWidth', widget.style.width); setPref('widgetHeight', widget.style.height); setPref('widgetTop', widget.style.top); setPref('widgetLeft', widget.style.left); setPref('widgetTransform', widget.style.transform); }
+        if (isDragging) { 
+            isDragging = false; 
+            document.body.style.userSelect = ''; 
+            if (prefs.savedShape !== 'circle') {
+                setPref('widgetWidth', widget.style.width); 
+                setPref('widgetHeight', widget.style.height); 
+            }
+            setPref('widgetTop', widget.style.top); 
+            setPref('widgetLeft', widget.style.left); 
+            setPref('widgetTransform', widget.style.transform); 
+        }
         if (isDraggingSc) { isDraggingSc = false; document.body.style.userSelect = ''; setPref('scWidth', shortcutsWrapper.style.width); setPref('scHeight', shortcutsWrapper.style.height); setPref('scTop', shortcutsWrapper.style.top); setPref('scLeft', shortcutsWrapper.style.left); setPref('scTransform', shortcutsWrapper.style.transform); }
         if (isDraggingClock) { isDraggingClock = false; document.body.style.userSelect = ''; setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform); }
     }
@@ -601,24 +634,29 @@ function initApp() {
 
     // --- 9. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
     uploadWpBtn.addEventListener('click', () => wpFileInput.click());
+    
+    // FIX: Phase 4 Wallpaper Safe State Sync
     wpFileInput.addEventListener('change', (e) => { 
         const file = e.target.files[0]; if (!file) return; 
         const reader = new FileReader(); 
-        reader.onload = async (event) => { 
+        reader.onload = (event) => { 
             const base64 = event.target.result; 
-            applyWallpaper(base64); 
-            await saveWallpaperDB(base64); 
-            localStorage.setItem('hasWallpaper', '1'); 
+            saveWallpaperDB(base64).then(() => {
+                localStorage.setItem('hasWallpaper', '1'); 
+                applyWallpaper(base64); 
+            }).catch(err => console.error("Wallpaper save failed", err));
         }; 
         reader.readAsDataURL(file); 
     });
     
-    removeWpBtn.addEventListener('click', async () => { 
-        await removeWallpaperDB(); 
-        wpLayer.classList.remove('loaded'); 
-        localStorage.setItem('hasWallpaper', '0'); 
-        setTimeout(() => { wpLayer.style.backgroundImage = 'none'; }, 1000); 
-        removeWpBtn.classList.add('hidden'); uploadWpBtn.classList.remove('hidden'); 
+    removeWpBtn.addEventListener('click', () => { 
+        removeWallpaperDB().then(() => {
+            localStorage.setItem('hasWallpaper', '0'); 
+            wpLayer.classList.remove('loaded'); 
+            setTimeout(() => { wpLayer.style.backgroundImage = 'none'; }, 1000); 
+            removeWpBtn.classList.add('hidden'); 
+            uploadWpBtn.classList.remove('hidden'); 
+        }).catch(err => console.error("Wallpaper remove failed", err));
     });
 
     function updateDimmerVisually(val) { document.body.style.setProperty('--wallpaper-dim', (val / 100).toFixed(2)); }
@@ -675,7 +713,7 @@ function initApp() {
         }); 
     });
     
-    // --- Miscellaneous Extras (Voice & Lens Handlers) ---
+    // --- Miscellaneous Extras ---
     if (voiceBtn) {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRecognition) {
@@ -683,7 +721,6 @@ function initApp() {
             voiceBtn.addEventListener('click', () => { if (isListening) { recognition.abort(); voiceBtn.classList.remove('listening'); isListening = false; } else { voiceBtn.classList.add('listening'); recognition.start(); isListening = true; } });
             recognition.onresult = (event) => { searchInput.value = event.results[0][0].transcript; searchForm.submit(); };
             recognition.onend = () => { voiceBtn.classList.remove('listening'); isListening = false; };
-            // FIX: Added clear error feedback for blocked microphones
             recognition.onerror = (event) => { 
                 voiceBtn.classList.remove('listening'); 
                 isListening = false; 
@@ -694,7 +731,6 @@ function initApp() {
         } else { voiceBtn.style.display = 'none'; }
     }
     
-    // FIX: Opens Lens website directly, bypassing the broken file picker
     if (lensBtn) {
         lensBtn.addEventListener('click', () => window.open('https://lens.google.com', '_blank'));
     }
@@ -709,7 +745,7 @@ function initApp() {
         if (googleAppsMenu && !googleAppsMenu.contains(e.target) && e.target !== googleAppsBtn) googleAppsMenu.classList.add('hidden');
     });
 
-    // --- Bookmarks Bar Logic (Pointer Events Updated) ---
+    // --- Bookmarks Bar Logic ---
     if (typeof chrome !== 'undefined' && chrome.bookmarks && bookmarksList) {
         chrome.bookmarks.getChildren("1", (bookmarks) => {
             bookmarks.forEach(bm => {
@@ -719,7 +755,15 @@ function initApp() {
                     const url = new URL(chrome.runtime.getURL("/_favicon/")); url.searchParams.set("pageUrl", bm.url); url.searchParams.set("size", "16"); img.src = url.toString();
                     const title = document.createElement('span'); title.textContent = bm.title;
                     const removeBtn = document.createElement('button'); removeBtn.className = 'remove-bm'; removeBtn.innerHTML = '×'; removeBtn.title = 'Remove bookmark';
-                    removeBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); a.remove(); });
+                    
+                    removeBtn.addEventListener('click', (e) => { 
+                        e.preventDefault(); 
+                        e.stopPropagation(); 
+                        chrome.bookmarks.remove(bm.id, () => {
+                            a.remove(); 
+                        });
+                    });
+                    
                     a.appendChild(img); a.appendChild(title); a.appendChild(removeBtn); bookmarksList.appendChild(a);
                 }
             });
