@@ -44,7 +44,6 @@ const gridSizeInput = document.getElementById('grid-size-input');
 // Search Tools
 const voiceBtn = document.getElementById('voice-search-btn');
 const lensBtn = document.getElementById('lens-search-btn');
-const lensFileInput = document.getElementById('lens-file-input');
 
 // Google Apps Drawer
 const googleAppsBtn = document.getElementById('google-apps-btn');
@@ -222,7 +221,7 @@ function initApp() {
         const engine = searchEngines[key] || searchEngines.google;
         searchForm.action = engine.action;
         searchEngineIcon.innerHTML = engine.icon;
-        searchInput.placeholder = "Search"; // Retained simple placeholder logic
+        searchInput.placeholder = "Search"; 
         if (engineSelect) engineSelect.value = key;
         setPref('searchEngine', key);
     }
@@ -330,26 +329,24 @@ function initApp() {
     clockToggle.addEventListener('change', (e) => { setPref('clockEnabled', e.target.checked); clockWrapper.style.display = e.target.checked ? 'flex' : 'none'; });
     clockFormatToggle.addEventListener('change', (e) => { setPref('clock24h', e.target.checked); updateClock(); });
 
-    function updateClockScale() {
-        let val = parseFloat(clockScaleSlider.value); if (isNaN(val)) val = 1;
-        document.body.style.setProperty('--clock-scale', val); setPref('clockScale', val);
-    }
-    clockScaleSlider.addEventListener('input', (e) => { clockScaleInput.value = e.target.value; updateClockScale(); });
-    clockScaleInput.addEventListener('input', (e) => { clockScaleSlider.value = e.target.value; updateClockScale(); });
+    function updateClockScaleVisually(val) { document.body.style.setProperty('--clock-scale', val); }
+    clockScaleSlider.addEventListener('input', (e) => { clockScaleInput.value = e.target.value; updateClockScaleVisually(e.target.value); });
+    clockScaleInput.addEventListener('input', (e) => { clockScaleSlider.value = e.target.value; updateClockScaleVisually(e.target.value); });
+    clockScaleSlider.addEventListener('change', (e) => setPref('clockScale', e.target.value));
+    clockScaleInput.addEventListener('change', (e) => setPref('clockScale', e.target.value));
 
-    function updateClockTransparency() {
-        let val = parseInt(clockTransparencySlider.value); if (isNaN(val)) val = 100; if (val > 100) val = 100; if (val < 0) val = 0;
-        document.body.style.setProperty('--clock-transparency', `${val}%`); setPref('clockTransparency', val);
-    }
-    clockTransparencySlider.addEventListener('input', (e) => { clockTransparencyInput.value = e.target.value; updateClockTransparency(); });
-    clockTransparencyInput.addEventListener('input', (e) => { clockTransparencySlider.value = e.target.value; updateClockTransparency(); });
+    function updateClockTransVisually(val) { document.body.style.setProperty('--clock-transparency', `${val}%`); }
+    clockTransparencySlider.addEventListener('input', (e) => { clockTransparencyInput.value = e.target.value; updateClockTransVisually(e.target.value); });
+    clockTransparencyInput.addEventListener('input', (e) => { clockTransparencySlider.value = e.target.value; updateClockTransVisually(e.target.value); });
+    clockTransparencySlider.addEventListener('change', (e) => setPref('clockTransparency', e.target.value));
+    clockTransparencyInput.addEventListener('change', (e) => setPref('clockTransparency', e.target.value));
 
     clockToggle.checked = prefs.clockEnabled !== false && prefs.clockEnabled !== 'false';
     clockWrapper.style.display = clockToggle.checked ? 'flex' : 'none';
     clockFormatToggle.checked = prefs.clock24h !== false && prefs.clock24h !== 'false';
-    if (prefs.clockScale !== undefined) { clockScaleSlider.value = prefs.clockScale; clockScaleInput.value = prefs.clockScale; }
-    if (prefs.clockTransparency !== undefined) { clockTransparencySlider.value = prefs.clockTransparency; clockTransparencyInput.value = prefs.clockTransparency; }
-    updateClockScale(); updateClockTransparency(); applyClockStyle(currentClockStyle); updateClock();
+    if (prefs.clockScale !== undefined) { clockScaleSlider.value = prefs.clockScale; clockScaleInput.value = prefs.clockScale; updateClockScaleVisually(prefs.clockScale); }
+    if (prefs.clockTransparency !== undefined) { clockTransparencySlider.value = prefs.clockTransparency; clockTransparencyInput.value = prefs.clockTransparency; updateClockTransVisually(prefs.clockTransparency); }
+    applyClockStyle(currentClockStyle); updateClock();
 
     // --- 5. THEME & PALETTE LOGIC ---
     function syncBgToLocal() {
@@ -437,9 +434,6 @@ function initApp() {
     let snapGridEnabled = prefs.snapGrid === true || prefs.snapGrid === 'true';
     let centerLinesEnabled = prefs.centerLines === true || prefs.centerLines === 'true';
 
-    if (gridSizeSlider) gridSizeSlider.value = parseInt(prefs.gridSize || '50', 10);
-    if (gridSizeInput) gridSizeInput.value = parseInt(prefs.gridSize || '50', 10);
-
     if (showGridEnabled && gridToggle) { gridToggle.checked = true; document.body.classList.add('show-grid'); }
     if (snapGridEnabled && snapToggle) snapToggle.checked = true;
     if (centerLinesEnabled && centerLinesToggle) { centerLinesToggle.checked = true; document.body.classList.add('highlight-center'); }
@@ -448,16 +442,20 @@ function initApp() {
     if (snapToggle) snapToggle.addEventListener('change', (e) => { snapGridEnabled = e.target.checked; setPref('snapGrid', snapGridEnabled); });
     if (centerLinesToggle) centerLinesToggle.addEventListener('change', (e) => { centerLinesEnabled = e.target.checked; if (centerLinesEnabled) document.body.classList.add('highlight-center'); else document.body.classList.remove('highlight-center'); setPref('centerLines', centerLinesEnabled); });
 
-    function updateGridSize(val) { 
+    function updateGridSizeVisually(val) { 
         let parsedGrid = Math.max(10, Math.min(100, parseInt(val, 10) || 50)); 
         document.body.style.setProperty('--grid-size', `${parsedGrid}px`); 
-        if (gridSizeSlider) gridSizeSlider.value = parsedGrid; 
-        if (gridSizeInput) gridSizeInput.value = parsedGrid; 
-        setPref('gridSize', parsedGrid); 
     }
-    if (gridSizeSlider) gridSizeSlider.addEventListener('input', (e) => updateGridSize(e.target.value));
-    if (gridSizeInput) gridSizeInput.addEventListener('input', (e) => updateGridSize(e.target.value));
-    updateGridSize(gridSizeSlider.value);
+    if (gridSizeSlider) gridSizeSlider.addEventListener('input', (e) => { gridSizeInput.value = e.target.value; updateGridSizeVisually(e.target.value); });
+    if (gridSizeInput) gridSizeInput.addEventListener('input', (e) => { gridSizeSlider.value = e.target.value; updateGridSizeVisually(e.target.value); });
+    if (gridSizeSlider) gridSizeSlider.addEventListener('change', (e) => setPref('gridSize', e.target.value));
+    if (gridSizeInput) gridSizeInput.addEventListener('change', (e) => setPref('gridSize', e.target.value));
+    
+    if (prefs.gridSize) {
+        if (gridSizeSlider) gridSizeSlider.value = prefs.gridSize;
+        if (gridSizeInput) gridSizeInput.value = prefs.gridSize;
+        updateGridSizeVisually(prefs.gridSize);
+    }
 
 
     // --- 7. SHAPE, ALIGNMENT, TRANSPARENCY & GLOW ---
@@ -497,42 +495,43 @@ function initApp() {
     alignButtons.forEach(btn => { btn.addEventListener('click', (e) => { currentHAlign = e.currentTarget.dataset.val; applyAlignment(); }); });
     applyAlignment();
 
-    function updateTransparency() {
-        let val = parseInt(transparencySlider.value); if (isNaN(val)) val = 0; if (val > 100) val = 100; if (val < 0) val = 0;
-        document.body.style.setProperty('--transparency', `${val}%`); setPref('widgetTransparency', val);
-    }
-    transparencySlider.addEventListener('input', (e) => { transparencyInput.value = e.target.value; updateTransparency(); });
-    transparencyInput.addEventListener('input', (e) => { transparencySlider.value = e.target.value; updateTransparency(); });
-    if (prefs.widgetTransparency !== undefined) { transparencySlider.value = prefs.widgetTransparency; transparencyInput.value = prefs.widgetTransparency; }
-    updateTransparency();
+    function updateTransVisually(val) { document.body.style.setProperty('--transparency', `${val}%`); }
+    transparencySlider.addEventListener('input', (e) => { transparencyInput.value = e.target.value; updateTransVisually(e.target.value); });
+    transparencyInput.addEventListener('input', (e) => { transparencySlider.value = e.target.value; updateTransVisually(e.target.value); });
+    transparencySlider.addEventListener('change', (e) => setPref('widgetTransparency', e.target.value));
+    transparencyInput.addEventListener('change', (e) => setPref('widgetTransparency', e.target.value));
+    if (prefs.widgetTransparency !== undefined) { transparencySlider.value = prefs.widgetTransparency; transparencyInput.value = prefs.widgetTransparency; updateTransVisually(prefs.widgetTransparency); }
 
-    function applyGlow() {
+    function applyGlowVisually(val) { document.body.style.setProperty('--glow-strength', `${val}px`); }
+    function applyGlowToggles() {
         if (glowToggle.checked) { document.body.classList.add('glow-enabled'); } else { document.body.classList.remove('glow-enabled'); }
         if (globalGlowToggle.checked) { document.body.classList.add('global-glow-enabled'); } else { document.body.classList.remove('global-glow-enabled'); }
-        document.body.style.setProperty('--glow-strength', `${glowSlider.value}px`);
-        setPref('glowEnabled', glowToggle.checked); setPref('globalGlowEnabled', globalGlowToggle.checked); setPref('glowStrength', glowSlider.value);
     }
     
     function forceGlowPreview() { if (glowToggle.checked) widget.classList.add('force-glow'); }
     function removeGlowPreview() { widget.classList.remove('force-glow'); }
-    glowSlider.addEventListener('mousedown', forceGlowPreview);
-    glowSlider.addEventListener('mouseup', removeGlowPreview);
-    glowSlider.addEventListener('touchstart', forceGlowPreview);
-    glowSlider.addEventListener('touchend', removeGlowPreview);
+    
+    // Updated preview touch/mouse listeners
+    glowSlider.addEventListener('pointerdown', forceGlowPreview);
+    glowSlider.addEventListener('pointerup', removeGlowPreview);
+    glowSlider.addEventListener('pointercancel', removeGlowPreview);
     glowInput.addEventListener('focus', forceGlowPreview);
     glowInput.addEventListener('blur', removeGlowPreview);
 
-    glowToggle.addEventListener('change', () => { applyGlow(); if(glowToggle.checked){ forceGlowPreview(); setTimeout(removeGlowPreview, 800); } });
-    globalGlowToggle.addEventListener('change', applyGlow);
-    glowSlider.addEventListener('input', (e) => { glowInput.value = e.target.value; applyGlow(); });
-    glowInput.addEventListener('input', (e) => { let val = parseInt(e.target.value); if (isNaN(val)) val = 0; if (val > 100) val = 100; if (val < 0) val = 0; glowSlider.value = val; applyGlow(); });
+    glowToggle.addEventListener('change', () => { applyGlowToggles(); setPref('glowEnabled', glowToggle.checked); if(glowToggle.checked){ forceGlowPreview(); setTimeout(removeGlowPreview, 800); } });
+    globalGlowToggle.addEventListener('change', () => { applyGlowToggles(); setPref('globalGlowEnabled', globalGlowToggle.checked); });
+    
+    glowSlider.addEventListener('input', (e) => { glowInput.value = e.target.value; applyGlowVisually(e.target.value); });
+    glowInput.addEventListener('input', (e) => { glowSlider.value = e.target.value; applyGlowVisually(e.target.value); });
+    glowSlider.addEventListener('change', (e) => setPref('glowStrength', e.target.value));
+    glowInput.addEventListener('change', (e) => setPref('glowStrength', e.target.value));
     
     glowToggle.checked = prefs.glowEnabled !== false && prefs.glowEnabled !== 'false';
     globalGlowToggle.checked = prefs.globalGlowEnabled === true || prefs.globalGlowEnabled === 'true';
     if (prefs.glowStrength !== undefined) { glowSlider.value = prefs.glowStrength; glowInput.value = prefs.glowStrength; }
-    applyGlow();
+    applyGlowToggles(); applyGlowVisually(glowSlider.value);
 
-    // --- 8. LOAD WIDGET POSITIONS & DRAG LOGIC ---
+    // --- 8. LOAD WIDGET POSITIONS & DRAG LOGIC (Pointer Events) ---
     if (prefs.widgetWidth) widget.style.width = prefs.widgetWidth;
     if (prefs.widgetHeight) widget.style.height = prefs.widgetHeight;
     if (prefs.widgetTop) { widget.style.top = prefs.widgetTop; widget.style.left = prefs.widgetLeft; widget.style.transform = prefs.widgetTransform || 'none'; }
@@ -556,13 +555,13 @@ function initApp() {
     });
 
     let isDragging = false, startX, startY, initialWidgetLeft, initialWidgetTop;
-    dragHandle.addEventListener('mousedown', (e) => { isDragging = true; const rect = widget.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; widget.style.transform = 'none'; initialWidgetLeft = rect.left; initialWidgetTop = rect.top; widget.style.left = `${initialWidgetLeft}px`; widget.style.top = `${initialWidgetTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
+    dragHandle.addEventListener('pointerdown', (e) => { isDragging = true; const rect = widget.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; widget.style.transform = 'none'; initialWidgetLeft = rect.left; initialWidgetTop = rect.top; widget.style.left = `${initialWidgetLeft}px`; widget.style.top = `${initialWidgetTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
     let isDraggingSc = false, scStartX, scStartY, initialScLeft, initialScTop;
-    scDragHandle.addEventListener('mousedown', (e) => { isDraggingSc = true; const rect = shortcutsWrapper.getBoundingClientRect(); scStartX = e.clientX; scStartY = e.clientY; shortcutsWrapper.style.transform = 'none'; initialScLeft = rect.left; initialScTop = rect.top; shortcutsWrapper.style.left = `${initialScLeft}px`; shortcutsWrapper.style.top = `${initialScTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
+    scDragHandle.addEventListener('pointerdown', (e) => { isDraggingSc = true; const rect = shortcutsWrapper.getBoundingClientRect(); scStartX = e.clientX; scStartY = e.clientY; shortcutsWrapper.style.transform = 'none'; initialScLeft = rect.left; initialScTop = rect.top; shortcutsWrapper.style.left = `${initialScLeft}px`; shortcutsWrapper.style.top = `${initialScTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
     let isDraggingClock = false, clockStartX, clockStartY, initialClockLeft, initialClockTop;
-    clockDragHandle.addEventListener('mousedown', (e) => { isDraggingClock = true; const rect = clockWrapper.getBoundingClientRect(); clockStartX = e.clientX; clockStartY = e.clientY; clockWrapper.style.transform = 'none'; initialClockLeft = rect.left; initialClockTop = rect.top; clockWrapper.style.left = `${initialClockLeft}px`; clockWrapper.style.top = `${initialClockTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
+    clockDragHandle.addEventListener('pointerdown', (e) => { isDraggingClock = true; const rect = clockWrapper.getBoundingClientRect(); clockStartX = e.clientX; clockStartY = e.clientY; clockWrapper.style.transform = 'none'; initialClockLeft = rect.left; initialClockTop = rect.top; clockWrapper.style.left = `${initialClockLeft}px`; clockWrapper.style.top = `${initialClockTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
 
-    document.addEventListener('mousemove', (e) => {
+    document.addEventListener('pointermove', (e) => {
         let isSnap = snapToggle && snapToggle.checked;
         let currentGridSize = parseInt(gridSizeSlider.value) || 50;
 
@@ -592,11 +591,13 @@ function initApp() {
         }
     });
 
-    document.addEventListener('mouseup', () => {
+    function stopDragging() {
         if (isDragging) { isDragging = false; document.body.style.userSelect = ''; setPref('widgetWidth', widget.style.width); setPref('widgetHeight', widget.style.height); setPref('widgetTop', widget.style.top); setPref('widgetLeft', widget.style.left); setPref('widgetTransform', widget.style.transform); }
         if (isDraggingSc) { isDraggingSc = false; document.body.style.userSelect = ''; setPref('scWidth', shortcutsWrapper.style.width); setPref('scHeight', shortcutsWrapper.style.height); setPref('scTop', shortcutsWrapper.style.top); setPref('scLeft', shortcutsWrapper.style.left); setPref('scTransform', shortcutsWrapper.style.transform); }
         if (isDraggingClock) { isDraggingClock = false; document.body.style.userSelect = ''; setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform); }
-    });
+    }
+    document.addEventListener('pointerup', stopDragging);
+    document.addEventListener('pointercancel', stopDragging);
 
     // --- 9. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
     uploadWpBtn.addEventListener('click', () => wpFileInput.click());
@@ -620,10 +621,12 @@ function initApp() {
         removeWpBtn.classList.add('hidden'); uploadWpBtn.classList.remove('hidden'); 
     });
 
-    function updateDimmer() { let val = parseInt(dimmerSlider.value); if (isNaN(val)) val = 0; if (val > 100) val = 100; if (val < 0) val = 0; document.body.style.setProperty('--wallpaper-dim', (val / 100).toFixed(2)); setPref('wallpaperDim', val); }
-    dimmerSlider.addEventListener('input', (e) => { dimmerInput.value = e.target.value; updateDimmer(); });
-    dimmerInput.addEventListener('input', (e) => { dimmerSlider.value = e.target.value; updateDimmer(); });
-    if (prefs.wallpaperDim !== undefined) { dimmerSlider.value = prefs.wallpaperDim; dimmerInput.value = prefs.wallpaperDim; updateDimmer(); }
+    function updateDimmerVisually(val) { document.body.style.setProperty('--wallpaper-dim', (val / 100).toFixed(2)); }
+    dimmerSlider.addEventListener('input', (e) => { dimmerInput.value = e.target.value; updateDimmerVisually(e.target.value); });
+    dimmerInput.addEventListener('input', (e) => { dimmerSlider.value = e.target.value; updateDimmerVisually(e.target.value); });
+    dimmerSlider.addEventListener('change', (e) => setPref('wallpaperDim', e.target.value));
+    dimmerInput.addEventListener('change', (e) => setPref('wallpaperDim', e.target.value));
+    if (prefs.wallpaperDim !== undefined) { dimmerSlider.value = prefs.wallpaperDim; dimmerInput.value = prefs.wallpaperDim; updateDimmerVisually(prefs.wallpaperDim); }
 
     exportBtn.addEventListener('click', async () => {
         chrome.storage.local.get(null, async (data) => {
@@ -672,7 +675,7 @@ function initApp() {
         }); 
     });
     
-    // --- Miscellaneous Extras ---
+    // --- Miscellaneous Extras (Voice & Lens Handlers) ---
     if (voiceBtn) {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRecognition) {
@@ -680,13 +683,22 @@ function initApp() {
             voiceBtn.addEventListener('click', () => { if (isListening) { recognition.abort(); voiceBtn.classList.remove('listening'); isListening = false; } else { voiceBtn.classList.add('listening'); recognition.start(); isListening = true; } });
             recognition.onresult = (event) => { searchInput.value = event.results[0][0].transcript; searchForm.submit(); };
             recognition.onend = () => { voiceBtn.classList.remove('listening'); isListening = false; };
-            recognition.onerror = () => { voiceBtn.classList.remove('listening'); isListening = false; };
+            // FIX: Added clear error feedback for blocked microphones
+            recognition.onerror = (event) => { 
+                voiceBtn.classList.remove('listening'); 
+                isListening = false; 
+                let oldPlaceholder = searchInput.placeholder;
+                searchInput.placeholder = event.error === 'not-allowed' ? "Microphone blocked..." : "Voice error...";
+                setTimeout(() => searchInput.placeholder = oldPlaceholder, 3000);
+            };
         } else { voiceBtn.style.display = 'none'; }
     }
-    if (lensBtn && lensFileInput) {
-        lensBtn.addEventListener('click', () => lensFileInput.click());
-        lensFileInput.addEventListener('change', () => { if (lensFileInput.files.length > 0) window.open('https://lens.google.com/upload', '_blank'); });
+    
+    // FIX: Opens Lens website directly, bypassing the broken file picker
+    if (lensBtn) {
+        lensBtn.addEventListener('click', () => window.open('https://lens.google.com', '_blank'));
     }
+    
     if (googleAppsBtn && googleAppsMenu) { googleAppsBtn.addEventListener('click', (e) => { e.stopPropagation(); googleAppsMenu.classList.toggle('hidden'); }); }
     
     document.addEventListener('click', (e) => {
@@ -697,7 +709,7 @@ function initApp() {
         if (googleAppsMenu && !googleAppsMenu.contains(e.target) && e.target !== googleAppsBtn) googleAppsMenu.classList.add('hidden');
     });
 
-    // --- Bookmarks Bar Logic ---
+    // --- Bookmarks Bar Logic (Pointer Events Updated) ---
     if (typeof chrome !== 'undefined' && chrome.bookmarks && bookmarksList) {
         chrome.bookmarks.getChildren("1", (bookmarks) => {
             bookmarks.forEach(bm => {
@@ -722,16 +734,20 @@ function initApp() {
 
             if (bmWrapper) {
                 let isDraggingBm = false; let isResizingBm = false; let bmStartX = 0; let bmStartWidth = 0;
-                if (bmDragHandle) { bmDragHandle.addEventListener('mousedown', (e) => { isDraggingBm = true; bmStartX = e.clientX - bmCurrentLeft; bmDragHandle.style.cursor = 'grabbing'; document.body.style.userSelect = 'none'; e.stopPropagation(); }); }
-                if (bmResizeHandle) { bmResizeHandle.addEventListener('mousedown', (e) => { isResizingBm = true; bmStartX = e.clientX; bmStartWidth = bmWrapper.getBoundingClientRect().width; document.body.style.userSelect = 'none'; e.stopPropagation(); }); }
-                document.addEventListener('mousemove', (e) => {
+                if (bmDragHandle) { bmDragHandle.addEventListener('pointerdown', (e) => { isDraggingBm = true; bmStartX = e.clientX - bmCurrentLeft; bmDragHandle.style.cursor = 'grabbing'; document.body.style.userSelect = 'none'; e.stopPropagation(); }); }
+                if (bmResizeHandle) { bmResizeHandle.addEventListener('pointerdown', (e) => { isResizingBm = true; bmStartX = e.clientX; bmStartWidth = bmWrapper.getBoundingClientRect().width; document.body.style.userSelect = 'none'; e.stopPropagation(); }); }
+                document.addEventListener('pointermove', (e) => {
                     if (isDraggingBm) { let newLeft = e.clientX - bmStartX; let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth; if (limitRight < 0) limitRight = 0; newLeft = Math.max(0, Math.min(newLeft, limitRight)); bmCurrentLeft = newLeft; bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`; }
                     if (isResizingBm) { let diff = e.clientX - bmStartX; let newWidth = bmStartWidth + diff; let maxW = bookmarksBar.clientWidth - bmCurrentLeft - 20; let minW = getAbsoluteMinBookmarksWidth(); newWidth = Math.max(minW, Math.min(newWidth, maxW)); bmCurrentWidth = newWidth; bmWrapper.style.width = `${newWidth}px`; }
                 });
-                document.addEventListener('mouseup', () => {
+                
+                function stopBmDrag() {
                     if (isDraggingBm) { isDraggingBm = false; if(bmDragHandle) bmDragHandle.style.cursor = 'grab'; document.body.style.userSelect = ''; setPref('bmLeft', bmCurrentLeft); }
                     if (isResizingBm) { isResizingBm = false; document.body.style.userSelect = ''; setPref('bmWidth', bmCurrentWidth); }
-                });
+                }
+                document.addEventListener('pointerup', stopBmDrag);
+                document.addEventListener('pointercancel', stopBmDrag);
+
                 window.addEventListener('resize', () => { if (bmWrapper && bookmarksBar) { let limitRight = bookmarksBar.clientWidth - bmWrapper.clientWidth; if (limitRight < 0) limitRight = 0; if (bmCurrentLeft > limitRight) bmCurrentLeft = limitRight; if (bmCurrentLeft < 0) bmCurrentLeft = 0; bmWrapper.style.transform = `translateX(${bmCurrentLeft}px)`; } });
             }
         });
