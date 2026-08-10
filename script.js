@@ -18,6 +18,10 @@ const scDragHandle = document.getElementById('sc-drag-handle');
 const bookmarksBar = document.getElementById('bookmarks-bar'); 
 const menuBtnStyles = document.querySelectorAll('#menu-btn-styles .shape-btn');
 
+// Search Engine Elements
+const engineSelect = document.getElementById('engine-select');
+const searchEngineIcon = document.getElementById('search-engine-icon');
+
 // Clock Elements
 const clockWrapper = document.getElementById('clock-wrapper');
 const clockDisplay = document.getElementById('clock-display');
@@ -110,7 +114,36 @@ const menuBtnIconMap = {
     'palette': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
 };
 
-// --- INDEXED DB WALLPAPER ENGINE (Moved to Global Scope) ---
+// --- TOP 5 SEARCH ENGINES MAP ---
+const searchEngines = {
+    google: {
+        name: 'Google',
+        action: 'https://www.google.com/search',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.96.96 6.747 2.64l2.32-2.32C19.013 1.547 16.027 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>'
+    },
+    duckduckgo: {
+        name: 'DuckDuckGo',
+        action: 'https://duckduckgo.com/',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.2 15.5c-2.8 0-4.5-1.8-4.5-4.2 0-1.8 1.1-3.2 2.6-3.8-.4-.6-.6-1.3-.6-2 0-1.7 1.3-3 3-3s3 1.3 3 3c0 .7-.2 1.4-.6 2 1.5.6 2.6 2 2.6 3.8 0 2.4-1.7 4.2-4.5 4.2z"/></svg>'
+    },
+    brave: {
+        name: 'Brave',
+        action: 'https://search.brave.com/search',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-5.45 9-12V7l-9-5zm0 4.18l5 2.78v4.14c0 3.12-2.15 6.04-5 6.84-2.85-.8-5-3.72-5-6.84V8.96l5-2.78z"/></svg>'
+    },
+    bing: {
+        name: 'Bing',
+        action: 'https://www.bing.com/search',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 3v16.5l4 2.5 8-4.5V11l-5.5 3-2.5-1.5V5.5L5 3z"/></svg>'
+    },
+    ecosia: {
+        name: 'Ecosia',
+        action: 'https://www.ecosia.org/search',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm4-5c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>'
+    }
+};
+
+// --- INDEXED DB WALLPAPER ENGINE ---
 const dbName = "NewTabWorkspaceDB"; const storeName = "wallpapers";
 function openDB() { return new Promise((resolve, reject) => { const request = indexedDB.open(dbName, 1); request.onupgradeneeded = (e) => { e.target.result.createObjectStore(storeName); }; request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
 async function saveWallpaperDB(base64Data) { const db = await openDB(); const tx = db.transaction(storeName, "readwrite"); tx.objectStore(storeName).put(base64Data, "bgImage"); return new Promise(resolve => tx.oncomplete = resolve); }
@@ -128,7 +161,6 @@ function applyWallpaper(dataUrl) {
 chrome.storage.local.get(null, (data) => {
     prefs = data || {};
     
-    // INSTANTLY PRE-RENDER THEMES & COLORS (Route B)
     const initialTheme = prefs.savedTheme || 'theme-corporate-dark';
     document.body.classList.add(initialTheme);
     
@@ -151,7 +183,6 @@ chrome.storage.local.get(null, (data) => {
         console.error("Initialization error:", err);
     }
     
-    // HYBRID BOOT RESOLUTION (Safely calls the global database now)
     if (localStorage.getItem('hasWallpaper') === '1') {
         loadWallpaperDB().then(wpData => { 
             if (wpData) applyWallpaper(wpData); 
@@ -186,7 +217,21 @@ function initApp() {
     menuBtnStyles.forEach(btn => { btn.addEventListener('click', (e) => { applyMenuBtnStyle(e.currentTarget.dataset.style); }); });
     applyMenuBtnStyle(prefs.menuBtnStyle || 'pen');
 
-    // --- 2. SHORTCUTS & APP DRAWER ---
+    // --- 2. SEARCH ENGINE LOGIC ---
+    function applySearchEngine(key) {
+        const engine = searchEngines[key] || searchEngines.google;
+        searchForm.action = engine.action;
+        searchEngineIcon.innerHTML = engine.icon;
+        searchInput.placeholder = "Search"; // Retained simple placeholder logic
+        if (engineSelect) engineSelect.value = key;
+        setPref('searchEngine', key);
+    }
+    if (engineSelect) {
+        engineSelect.addEventListener('change', (e) => applySearchEngine(e.target.value));
+    }
+    applySearchEngine(prefs.searchEngine || 'google');
+
+    // --- 3. SHORTCUTS & APP DRAWER ---
     function saveShortcuts() { setPref('customShortcuts', JSON.stringify(customShortcuts)); }
     function saveAppDrawer() { setPref('appDrawerShortcuts', JSON.stringify(appDrawerShortcuts)); }
 
@@ -252,7 +297,7 @@ function initApp() {
         closeShortcutModal();
     });
 
-    // --- 3. CLOCK LOGIC ---
+    // --- 4. CLOCK LOGIC ---
     let currentClockStyle = prefs.clockStyle || 'minimal';
     function applyClockStyle(style) {
         document.body.classList.remove('clock-style-minimal', 'clock-style-stacked', 'clock-style-terminal', 'clock-style-calendar');
@@ -306,7 +351,7 @@ function initApp() {
     if (prefs.clockTransparency !== undefined) { clockTransparencySlider.value = prefs.clockTransparency; clockTransparencyInput.value = prefs.clockTransparency; }
     updateClockScale(); updateClockTransparency(); applyClockStyle(currentClockStyle); updateClock();
 
-    // --- 4. THEME & PALETTE LOGIC ---
+    // --- 5. THEME & PALETTE LOGIC ---
     function syncBgToLocal() {
         setTimeout(() => {
             const styles = getComputedStyle(document.body);
@@ -387,7 +432,7 @@ function initApp() {
     } else { setTimeout(syncPickersToTheme, 50); }
 
 
-    // --- 5. GRID & WORKSPACE SETUP ---
+    // --- 6. GRID & WORKSPACE SETUP ---
     let showGridEnabled = prefs.showGrid === true || prefs.showGrid === 'true';
     let snapGridEnabled = prefs.snapGrid === true || prefs.snapGrid === 'true';
     let centerLinesEnabled = prefs.centerLines === true || prefs.centerLines === 'true';
@@ -415,7 +460,7 @@ function initApp() {
     updateGridSize(gridSizeSlider.value);
 
 
-    // --- 6. SHAPE, ALIGNMENT, TRANSPARENCY & GLOW ---
+    // --- 7. SHAPE, ALIGNMENT, TRANSPARENCY & GLOW ---
     let currentShape = prefs.savedShape || 'pill';
     const shapeValues = { 'sharp': '0px', 'soft': '12px', 'pill': '999px', 'chat': '24px 24px 24px 0px', 'circle': '999px' };
     
@@ -487,7 +532,7 @@ function initApp() {
     if (prefs.glowStrength !== undefined) { glowSlider.value = prefs.glowStrength; glowInput.value = prefs.glowStrength; }
     applyGlow();
 
-    // --- 7. LOAD WIDGET POSITIONS & DRAG LOGIC ---
+    // --- 8. LOAD WIDGET POSITIONS & DRAG LOGIC ---
     if (prefs.widgetWidth) widget.style.width = prefs.widgetWidth;
     if (prefs.widgetHeight) widget.style.height = prefs.widgetHeight;
     if (prefs.widgetTop) { widget.style.top = prefs.widgetTop; widget.style.left = prefs.widgetLeft; widget.style.transform = prefs.widgetTransform || 'none'; }
@@ -553,7 +598,7 @@ function initApp() {
         if (isDraggingClock) { isDraggingClock = false; document.body.style.userSelect = ''; setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform); }
     });
 
-    // --- 8. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
+    // --- 9. WALLPAPER BUTTONS & EXPORT/IMPORT LOGIC ---
     uploadWpBtn.addEventListener('click', () => wpFileInput.click());
     wpFileInput.addEventListener('change', (e) => { 
         const file = e.target.files[0]; if (!file) return; 
@@ -562,7 +607,7 @@ function initApp() {
             const base64 = event.target.result; 
             applyWallpaper(base64); 
             await saveWallpaperDB(base64); 
-            localStorage.setItem('hasWallpaper', '1'); // Trigger hybrid fade logic
+            localStorage.setItem('hasWallpaper', '1'); 
         }; 
         reader.readAsDataURL(file); 
     });
@@ -570,7 +615,7 @@ function initApp() {
     removeWpBtn.addEventListener('click', async () => { 
         await removeWallpaperDB(); 
         wpLayer.classList.remove('loaded'); 
-        localStorage.setItem('hasWallpaper', '0'); // Trigger hybrid instant load logic
+        localStorage.setItem('hasWallpaper', '0'); 
         setTimeout(() => { wpLayer.style.backgroundImage = 'none'; }, 1000); 
         removeWpBtn.classList.add('hidden'); uploadWpBtn.classList.remove('hidden'); 
     });
