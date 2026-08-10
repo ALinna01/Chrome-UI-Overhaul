@@ -10,7 +10,13 @@ body.preload * { transition: none !important; }
     --widget-bg: #0a0a0a;
     --border-color: #333333;
     --accent-color: #ffffff;
+    
+    /* Foundation Variables that the 6 Themes overwrite */
     --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --global-weight: 400;
+    --global-spacing: normal;
+    --border-width: 1px;
+
     --glow-strength: 8px;
     --grid-size: 50px;
     --wallpaper-dim: 0;
@@ -19,36 +25,58 @@ body.preload * { transition: none !important; }
     --clock-scale: 1;
 }
 
-.theme-stealth {
-    --bg-color: #000000;
-    --widget-bg: #0a0a0a;
-    --border-color: #333333;
-    --accent-color: #ffffff;
+/* THE 6 UNIQUE PERSONALITIES */
+.theme-corporate-dark {
+    --bg-color: #000000; --widget-bg: #0a0a0a; --border-color: #333333; --accent-color: #ffffff;
+    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --global-weight: 400; --global-spacing: normal; --border-width: 1px;
 }
-
+.theme-corporate-light {
+    --bg-color: #f4f4f4; --widget-bg: #ffffff; --border-color: #cccccc; --accent-color: #111111;
+    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --global-weight: 400; --global-spacing: normal; --border-width: 1px;
+}
 .theme-terminal {
-    --bg-color: #050505;
-    --widget-bg: #000000;
-    --border-color: #005500;
-    --accent-color: #00ff00;
+    --bg-color: #050505; --widget-bg: #000000; --border-color: #005500; --accent-color: #00ff00;
     --font-family: 'Courier New', Courier, monospace;
+    --global-weight: bold; --global-spacing: 1px; --border-width: 1px;
+}
+.theme-editorial {
+    --bg-color: #fdf6e3; --widget-bg: #eee8d5; --border-color: #d3c6a6; --accent-color: #383838;
+    --font-family: Georgia, 'Times New Roman', Times, serif;
+    --global-weight: 400; --global-spacing: normal; --border-width: 1px;
+}
+.theme-brutalist {
+    --bg-color: #ffffff; --widget-bg: #ffffff; --border-color: #000000; --accent-color: #000000;
+    --font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --global-weight: 800; --global-spacing: -0.5px; --border-width: 3px;
+}
+.theme-airy {
+    --bg-color: #fafafa; --widget-bg: #ffffff; --border-color: #e0e0e0; --accent-color: #777777;
+    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --global-weight: 300; --global-spacing: 2px; --border-width: 1px;
 }
 
-.theme-light {
-    --bg-color: #f4f4f4;
-    --widget-bg: #ffffff;
-    --border-color: #cccccc;
-    --accent-color: #111111;
+/* ANTI-FLASHBANG LAYER: The absolute bottom of the page is permanently dark */
+html {
+    background-color: #050505; 
 }
 
-html, body {
+/* The body holds all user colors and fades up cleanly over the dark HTML foundation */
+body {
     width: 100vw;
     height: 100vh;
     overflow: hidden;
     font-family: var(--font-family);
     background-color: var(--bg-color);
     color: var(--accent-color);
-    transition: background-color 0.3s ease, color 0.3s ease, opacity 0.2s ease;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Ensure global weights and spacing pass to all elements safely */
+body, input, button {
+    font-weight: var(--global-weight);
+    letter-spacing: var(--global-spacing);
 }
 
 /* --- WORKSPACE & GRID OVERLAYS --- */
@@ -56,7 +84,7 @@ html, body {
 
 body.show-grid .workspace { background-color: var(--bg-color); }
 
-/* Custom Wallpaper Engine */
+/* Custom Wallpaper Engine (Synced to load instantly behind the scenes, eliminating light leaks) */
 #wallpaper-layer, #wallpaper-dimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 0;
 }
@@ -65,7 +93,7 @@ body.show-grid .workspace { background-color: var(--bg-color); }
     background-position: center;
     background-repeat: no-repeat;
     opacity: 0; 
-    transition: opacity 1s cubic-bezier(0.25, 1, 0.5, 1);
+    transition: none;
 }
 #wallpaper-layer.loaded {
     opacity: 1;
@@ -126,7 +154,7 @@ body.clock-style-calendar .clock-date { font-size: calc(1.1rem * var(--clock-sca
     width: 600px; min-width: 100px; min-height: 54px;
     border-radius: var(--widget-radius, 999px); 
     background-color: color-mix(in srgb, transparent var(--transparency), var(--widget-bg));
-    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent);
     display: flex; flex-direction: column; justify-content: center;
     transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, border-radius 0.3s ease;
     z-index: 10;
@@ -154,6 +182,7 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
     background: transparent; border: none; color: var(--accent-color); opacity: 0.5;
     cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;
     border-radius: 50%; transition: opacity 0.2s, background 0.2s;
+    border-width: var(--border-width);
 }
 .tool-btn:hover { opacity: 1; background: color-mix(in srgb, var(--accent-color) 10%, transparent); }
 .tool-btn.listening { color: #ff4444; opacity: 1; animation: pulse 1.2s infinite; }
@@ -193,14 +222,14 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 #tab-group-menu, #google-apps-menu, .shortcut-menu {
     position: absolute; background-color: var(--widget-bg);
     border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 100;
-    color: var(--accent-color); border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    color: var(--accent-color); border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent);
 }
-#tab-group-menu { top: 45px; left: 0px; padding: 12px 0 8px 0; width: 290px; font-family: 'Segoe UI', sans-serif; }
+#tab-group-menu { top: 45px; left: 0px; padding: 12px 0 8px 0; width: 290px; }
 #google-apps-menu { top: 45px; right: 0px; padding: 15px; width: 300px; max-height: 450px; overflow-y: auto; z-index: 1000;}
 
 .tg-header { padding: 0 15px; margin-bottom: 12px; }
 #tg-name-input {
-    width: 100%; background-color: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 30%, transparent);
+    width: 100%; background-color: transparent; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 30%, transparent);
     border-radius: 4px; color: var(--accent-color); padding: 6px 12px; font-size: 13px; outline: none;
 }
 .tg-colors { display: flex; gap: 8px; padding: 0 15px 12px 15px; }
@@ -230,7 +259,7 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 .app-item:hover, .app-add-btn:hover { opacity: 1; background: color-mix(in srgb, var(--accent-color) 10%, transparent); }
 .app-item img { width: 32px; height: 32px; margin-bottom: 6px; border-radius: 6px; }
 .app-item span { font-size: 0.75rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
-.app-add-btn { border: 1px dashed color-mix(in srgb, var(--accent-color) 30%, transparent); min-height: 70px; }
+.app-add-btn { border: var(--border-width) dashed color-mix(in srgb, var(--accent-color) 30%, transparent); min-height: 70px; }
 .app-add-btn svg { margin-bottom: 4px; }
 .app-item:hover .shortcut-opts { opacity: 1; }
 .app-item .shortcut-opts { top: 2px; right: 2px; }
@@ -281,7 +310,7 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 }
 .shortcut-icon {
     width: 48px; height: 48px; background: color-mix(in srgb, transparent var(--transparency), var(--widget-bg));
-    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent);
     border-radius: 50%; display: flex; align-items: center; justify-content: center;
     margin-bottom: 8px; transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
@@ -293,20 +322,20 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 .shortcut-item:hover .shortcut-icon { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent-color) 40%, transparent); }
 .shortcut-item:hover .shortcut-title { opacity: 1; }
 
-.add-shortcut-btn { background: transparent; border: 1px dashed color-mix(in srgb, var(--accent-color) 30%, transparent); opacity: 0.6;}
+.add-shortcut-btn { background: transparent; border: var(--border-width) dashed color-mix(in srgb, var(--accent-color) 30%, transparent); opacity: 0.6;}
 .add-shortcut-btn:hover { border-color: var(--accent-color); opacity: 1;}
 
 .shortcut-opts {
     position: absolute; top: -5px; right: 5px; opacity: 0;
     background: color-mix(in srgb, transparent var(--transparency), var(--widget-bg)); 
-    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); border-radius: 50%;
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); border-radius: 50%;
     color: var(--accent-color); width: 20px; height: 20px; display: flex;
     align-items: center; justify-content: center; cursor: pointer; transition: opacity 0.2s; z-index: 20;
 }
 .shortcut-item:hover .shortcut-opts { opacity: 0.7; } .shortcut-item:hover .shortcut-opts:hover { opacity: 1; }
 .shortcut-menu {
     position: absolute; top: 20px; right: -40px; background: var(--widget-bg);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); border-radius: 6px; padding: 4px;
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); border-radius: 6px; padding: 4px;
     display: flex; flex-direction: column; z-index: 30; min-width: 100px;
 }
 .shortcut-menu button {
@@ -321,14 +350,14 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
     background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 2000;
 }
 .modal-content {
-    background: var(--widget-bg); border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    background: var(--widget-bg); border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent);
     border-radius: 8px; padding: 24px; width: 320px; display: flex; flex-direction: column; gap: 16px;
 }
 .modal-content h3 { margin: 0; font-size: 1.1rem; font-weight: 500; color: var(--accent-color); }
 .modal-content label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--accent-color); opacity: 0.7; }
 .modal-content input {
     background: color-mix(in srgb, var(--bg-color) 50%, transparent); 
-    border: 1px solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
     border-radius: 4px; color: var(--accent-color);
     padding: 10px; font-size: 0.95rem; outline: none; transition: border-color 0.2s;
 }
@@ -354,7 +383,7 @@ body.global-glow-enabled .bookmark-item:hover {
 /* --- SETTINGS PANEL "PRO STUDIO" POLISH --- */
 #settings-btn {
     position: absolute; bottom: 24px; right: 24px; background-color: var(--widget-bg);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); color: var(--accent-color); padding: 12px;
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); color: var(--accent-color); padding: 12px;
     border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
     transition: all 0.2s ease; z-index: 100; opacity: 0.7; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
 }
@@ -363,7 +392,7 @@ body.global-glow-enabled .bookmark-item:hover {
 #settings-panel {
     position: absolute; top: 0; right: 0; width: 340px; height: 100vh;
     background-color: var(--widget-bg); 
-    border-left: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); padding: 30px 24px;
+    border-left: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); padding: 30px 24px;
     transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     color: var(--accent-color); z-index: 999; display: flex; flex-direction: column; overflow-y: auto;
 }
@@ -419,23 +448,24 @@ body.global-glow-enabled .bookmark-item:hover {
 #glow-slider, #dimmer-slider, #transparency-slider, #clock-scale-slider, #clock-transparency-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; }
 #glow-slider:hover, #dimmer-slider:hover, #transparency-slider:hover, #clock-scale-slider:hover, #clock-transparency-slider:hover { opacity: 1; }
 #glow-input, #dimmer-input, #transparency-input, #clock-scale-input, #clock-transparency-input {
-    width: 50px; background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
+    width: 50px; background: transparent; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
     color: var(--accent-color); padding: 4px; border-radius: 4px; text-align: center; outline: none; font-size: 0.85rem;
 }
 #glow-input:focus, #dimmer-input:focus, #transparency-input:focus, #clock-scale-input:focus, #clock-transparency-input:focus { border-color: var(--accent-color); }
 
-.theme-buttons { display: flex; flex-direction: column; gap: 8px; }
+/* Theme Buttons Grid */
+.theme-buttons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .theme-btn { 
-    background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
-    color: var(--accent-color); padding: 10px 12px; cursor: pointer; border-radius: 6px; 
-    text-align: left; font-size: 0.85rem; opacity: 0.7; transition: all 0.2s ease;
+    background: transparent; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
+    color: var(--accent-color); padding: 10px 8px; cursor: pointer; border-radius: 6px; 
+    text-align: center; font-size: 0.8rem; opacity: 0.7; transition: all 0.2s ease;
 }
 .theme-btn:hover { opacity: 1; background: color-mix(in srgb, var(--accent-color) 5%, transparent); }
 .theme-btn.active { opacity: 1; border-color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 10%, transparent); }
 
 .shape-buttons, .align-buttons { display: flex; gap: 8px; }
 .shape-btn, .align-btn {
-    background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
+    background: transparent; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
     color: var(--accent-color); opacity: 0.5; padding: 8px; cursor: pointer;
     border-radius: 6px; flex: 1; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
     font-size: 0.7rem; font-weight: bold;
@@ -445,7 +475,7 @@ body.global-glow-enabled .bookmark-item:hover {
 
 .palette-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .palette-btn {
-    width: 32px; height: 32px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent-color) 20%, transparent);
+    width: 32px; height: 32px; border-radius: 50%; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 20%, transparent);
     cursor: pointer; background: var(--swatch-bg); position: relative;
     transition: transform 0.2s ease, border-color 0.2s ease;
 }
@@ -473,14 +503,14 @@ input[type="color"] {
     border-radius: 50%; cursor: pointer; background: transparent; padding: 0; outline: none;
 }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type="color"]::-webkit-color-swatch { border: 1px solid color-mix(in srgb, var(--accent-color) 30%, transparent); border-radius: 50%; }
+input[type="color"]::-webkit-color-swatch { border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 30%, transparent); border-radius: 50%; }
 
 /* The Ghost Reset Button */
 .settings-footer { margin-top: auto; padding-top: 40px; }
 .reset-btn {
-    width: 100%; background: transparent; border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
+    width: 100%; background: transparent; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent); 
     color: color-mix(in srgb, var(--accent-color) 60%, transparent);
-    padding: 12px; cursor: pointer; border-radius: 6px; font-weight: 500; font-size: 0.85rem; transition: all 0.2s ease;
+    padding: 12px; cursor: pointer; border-radius: 6px; font-weight: inherit; font-size: 0.85rem; transition: all 0.2s ease;
 }
 .reset-btn:hover { border-color: #ff4444; color: #ff4444; background: color-mix(in srgb, #ff4444 10%, transparent); }
 
@@ -493,13 +523,13 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid color-mix(in srgb,
 body.edit-mode .drag-handle { display: block; }
 
 body.edit-mode .widget {
-    border: 1px dashed var(--accent-color); padding: 5px; 
+    border: var(--border-width) dashed var(--accent-color); padding: 5px; 
     background: color-mix(in srgb, transparent var(--transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     resize: both; overflow: hidden;
 }
 
 body.edit-mode .shortcuts-wrapper {
-    border: 1px dashed var(--accent-color); 
+    border: var(--border-width) dashed var(--accent-color); 
     background: color-mix(in srgb, transparent var(--transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     border-radius: 8px; padding-top: 25px; padding-left: 10px; padding-right: 10px; padding-bottom: 10px;
     resize: both; overflow: hidden; min-width: 150px; min-height: 80px; 
@@ -509,7 +539,7 @@ body.edit-mode .shortcuts-wrapper .drag-handle {
 }
 
 body.edit-mode .clock-wrapper {
-    border: 1px dashed var(--accent-color); 
+    border: var(--border-width) dashed var(--accent-color); 
     background: color-mix(in srgb, transparent var(--clock-transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     padding-top: 25px;
     resize: both; overflow: hidden; min-width: 100px; min-height: 80px;

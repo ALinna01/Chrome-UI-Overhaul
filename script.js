@@ -110,12 +110,17 @@ const menuBtnIconMap = {
     'palette': '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S12.67 5 13.5 5s1.5.67 1.5 1.5S14.33 8 13.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S15.67 9 16.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
 };
 
+
 // --- BOOT SEQUENCE ---
 chrome.storage.local.get(null, (data) => {
     prefs = data || {};
     
-    try { customShortcuts = prefs.customShortcuts ? JSON.parse(prefs.customShortcuts) : [{ title: "YouTube", url: "https://www.youtube.com" }, { title: "GitHub", url: "https://github.com" }]; } catch(e) { customShortcuts = []; }
-    try { appDrawerShortcuts = prefs.appDrawerShortcuts ? JSON.parse(prefs.appDrawerShortcuts) : [{ title: "Search", url: "https://www.google.com" }, { title: "Maps", url: "https://maps.google.com" }, { title: "YouTube", url: "https://www.youtube.com" }, { title: "Gmail", url: "https://mail.google.com" }, { title: "Drive", url: "https://drive.google.com" }, { title: "Calendar", url: "https://calendar.google.com" }]; } catch(e) { appDrawerShortcuts = []; }
+    // Fallback default arrays if empty
+    try { customShortcuts = prefs.customShortcuts ? JSON.parse(prefs.customShortcuts) : [{ title: "YouTube", url: "https://www.youtube.com" }, { title: "GitHub", url: "https://github.com" }]; } 
+    catch(e) { customShortcuts = []; }
+    
+    try { appDrawerShortcuts = prefs.appDrawerShortcuts ? JSON.parse(prefs.appDrawerShortcuts) : [{ title: "Search", url: "https://www.google.com" }, { title: "Maps", url: "https://maps.google.com" }, { title: "YouTube", url: "https://www.youtube.com" }, { title: "Gmail", url: "https://mail.google.com" }, { title: "Drive", url: "https://drive.google.com" }, { title: "Calendar", url: "https://calendar.google.com" }]; } 
+    catch(e) { appDrawerShortcuts = []; }
 
     initApp();
     // Drop the preload lock smoothly
@@ -259,51 +264,29 @@ function initApp() {
     if (prefs.clockTransparency !== undefined) { clockTransparencySlider.value = prefs.clockTransparency; clockTransparencyInput.value = prefs.clockTransparency; }
     updateClockScale(); updateClockTransparency(); applyClockStyle(currentClockStyle); updateClock();
 
-    // --- 4. GRID & WORKSPACE SETUP ---
-    let showGridEnabled = prefs.showGrid === true || prefs.showGrid === 'true';
-    let snapGridEnabled = prefs.snapGrid === true || prefs.snapGrid === 'true';
-    let centerLinesEnabled = prefs.centerLines === true || prefs.centerLines === 'true';
 
-    if (gridSizeSlider) gridSizeSlider.value = parseInt(prefs.gridSize || '50', 10);
-    if (gridSizeInput) gridSizeInput.value = parseInt(prefs.gridSize || '50', 10);
-
-    if (showGridEnabled && gridToggle) { gridToggle.checked = true; document.body.classList.add('show-grid'); }
-    if (snapGridEnabled && snapToggle) snapToggle.checked = true;
-    if (centerLinesEnabled && centerLinesToggle) { centerLinesToggle.checked = true; document.body.classList.add('highlight-center'); }
-
-    if (gridToggle) gridToggle.addEventListener('change', (e) => { showGridEnabled = e.target.checked; if (showGridEnabled) document.body.classList.add('show-grid'); else document.body.classList.remove('show-grid'); setPref('showGrid', showGridEnabled); });
-    if (snapToggle) snapToggle.addEventListener('change', (e) => { snapGridEnabled = e.target.checked; setPref('snapGrid', snapGridEnabled); });
-    if (centerLinesToggle) centerLinesToggle.addEventListener('change', (e) => { centerLinesEnabled = e.target.checked; if (centerLinesEnabled) document.body.classList.add('highlight-center'); else document.body.classList.remove('highlight-center'); setPref('centerLines', centerLinesEnabled); });
-
-    function updateGridSize(val) { 
-        let parsedGrid = Math.max(10, Math.min(100, parseInt(val, 10) || 50)); 
-        document.body.style.setProperty('--grid-size', `${parsedGrid}px`); 
-        if (gridSizeSlider) gridSizeSlider.value = parsedGrid; 
-        if (gridSizeInput) gridSizeInput.value = parsedGrid; 
-        setPref('gridSize', parsedGrid); 
-    }
-    if (gridSizeSlider) gridSizeSlider.addEventListener('input', (e) => updateGridSize(e.target.value));
-    if (gridSizeInput) gridSizeInput.addEventListener('input', (e) => updateGridSize(e.target.value));
-    updateGridSize(gridSizeSlider.value);
-
-
-    // --- 5. THEME & PALETTE LOGIC ---
+    // --- 4. THEME & PALETTE LOGIC ---
     function setTheme(themeName) {
         document.body.style.removeProperty('--bg-color'); 
         document.body.style.removeProperty('--widget-bg'); 
         document.body.style.removeProperty('--accent-color'); 
         document.body.style.removeProperty('--border-color');
         chrome.storage.local.remove('customPalette');
-        document.body.classList.remove('theme-stealth', 'theme-terminal', 'theme-light');
+        
+        document.body.classList.remove('theme-corporate-dark', 'theme-corporate-light', 'theme-terminal', 'theme-editorial', 'theme-brutalist', 'theme-airy');
         document.body.classList.add(themeName);
         setPref('savedTheme', themeName);
+        
         themeButtons.forEach(btn => btn.classList.remove('active'));
-        const activeBtn = document.querySelector(`.theme-btn[data-theme="${themeName}"]`); if (activeBtn) activeBtn.classList.add('active');
+        const activeBtn = document.querySelector(`.theme-btn[data-theme="${themeName}"]`); 
+        if (activeBtn) activeBtn.classList.add('active');
+        
         setTimeout(syncPickersToTheme, 50);
     }
     themeButtons.forEach(btn => { btn.addEventListener('click', (e) => { setTheme(e.currentTarget.dataset.theme); }); });
     
-    const initialTheme = prefs.savedTheme || 'theme-stealth';
+    // Apply default theme (changed from stealth to corporate-dark)
+    const initialTheme = prefs.savedTheme || 'theme-corporate-dark';
     document.body.classList.add(initialTheme);
     const activeThemeBtn = document.querySelector(`.theme-btn[data-theme="${initialTheme}"]`);
     if (activeThemeBtn) activeThemeBtn.classList.add('active');
@@ -353,6 +336,34 @@ function initApp() {
             colorBg.value = p.bg; hexBg.value = p.bg; colorWidget.value = p.widgetBg; hexWidget.value = p.widgetBg; colorAccent.value = p.accent; hexAccent.value = p.accent; updatePalette();
         } catch(e) { setTimeout(syncPickersToTheme, 50); }
     } else { setTimeout(syncPickersToTheme, 50); }
+
+
+    // --- 5. GRID & WORKSPACE SETUP ---
+    let showGridEnabled = prefs.showGrid === true || prefs.showGrid === 'true';
+    let snapGridEnabled = prefs.snapGrid === true || prefs.snapGrid === 'true';
+    let centerLinesEnabled = prefs.centerLines === true || prefs.centerLines === 'true';
+
+    if (gridSizeSlider) gridSizeSlider.value = parseInt(prefs.gridSize || '50', 10);
+    if (gridSizeInput) gridSizeInput.value = parseInt(prefs.gridSize || '50', 10);
+
+    if (showGridEnabled && gridToggle) { gridToggle.checked = true; document.body.classList.add('show-grid'); }
+    if (snapGridEnabled && snapToggle) snapToggle.checked = true;
+    if (centerLinesEnabled && centerLinesToggle) { centerLinesToggle.checked = true; document.body.classList.add('highlight-center'); }
+
+    if (gridToggle) gridToggle.addEventListener('change', (e) => { showGridEnabled = e.target.checked; if (showGridEnabled) document.body.classList.add('show-grid'); else document.body.classList.remove('show-grid'); setPref('showGrid', showGridEnabled); });
+    if (snapToggle) snapToggle.addEventListener('change', (e) => { snapGridEnabled = e.target.checked; setPref('snapGrid', snapGridEnabled); });
+    if (centerLinesToggle) centerLinesToggle.addEventListener('change', (e) => { centerLinesEnabled = e.target.checked; if (centerLinesEnabled) document.body.classList.add('highlight-center'); else document.body.classList.remove('highlight-center'); setPref('centerLines', centerLinesEnabled); });
+
+    function updateGridSize(val) { 
+        let parsedGrid = Math.max(10, Math.min(100, parseInt(val, 10) || 50)); 
+        document.body.style.setProperty('--grid-size', `${parsedGrid}px`); 
+        if (gridSizeSlider) gridSizeSlider.value = parsedGrid; 
+        if (gridSizeInput) gridSizeInput.value = parsedGrid; 
+        setPref('gridSize', parsedGrid); 
+    }
+    if (gridSizeSlider) gridSizeSlider.addEventListener('input', (e) => updateGridSize(e.target.value));
+    if (gridSizeInput) gridSizeInput.addEventListener('input', (e) => updateGridSize(e.target.value));
+    updateGridSize(gridSizeSlider.value);
 
 
     // --- 6. SHAPE, ALIGNMENT, TRANSPARENCY & GLOW ---
@@ -408,7 +419,7 @@ function initApp() {
         setPref('glowEnabled', glowToggle.checked); setPref('globalGlowEnabled', globalGlowToggle.checked); setPref('glowStrength', glowSlider.value);
     }
     
-    // GLOW REAL-TIME PREVIEW
+    // RESTORED GLOW REAL-TIME PREVIEW
     function forceGlowPreview() { if (glowToggle.checked) widget.classList.add('force-glow'); }
     function removeGlowPreview() { widget.classList.remove('force-glow'); }
     glowSlider.addEventListener('mousedown', forceGlowPreview);
@@ -459,7 +470,7 @@ function initApp() {
     clockDragHandle.addEventListener('mousedown', (e) => { isDraggingClock = true; const rect = clockWrapper.getBoundingClientRect(); clockStartX = e.clientX; clockStartY = e.clientY; clockWrapper.style.transform = 'none'; initialClockLeft = rect.left; initialClockTop = rect.top; clockWrapper.style.left = `${initialClockLeft}px`; clockWrapper.style.top = `${initialClockTop}px`; document.body.style.userSelect = 'none'; e.stopPropagation(); });
 
     document.addEventListener('mousemove', (e) => {
-        // Fetch grid values cleanly so drag snap never breaks
+        // Now dynamically fetching the global variables fixed the drag break
         let isSnap = snapToggle && snapToggle.checked;
         let currentGridSize = parseInt(gridSizeSlider.value) || 50;
 
@@ -494,6 +505,7 @@ function initApp() {
         if (isDraggingSc) { isDraggingSc = false; document.body.style.userSelect = ''; setPref('scWidth', shortcutsWrapper.style.width); setPref('scHeight', shortcutsWrapper.style.height); setPref('scTop', shortcutsWrapper.style.top); setPref('scLeft', shortcutsWrapper.style.left); setPref('scTransform', shortcutsWrapper.style.transform); }
         if (isDraggingClock) { isDraggingClock = false; document.body.style.userSelect = ''; setPref('clockTop', clockWrapper.style.top); setPref('clockLeft', clockWrapper.style.left); setPref('clockTransform', clockWrapper.style.transform); }
     });
+
 
     // --- 8. WALLPAPER, EXPORT, RESET LOGIC ---
     const dbName = "NewTabWorkspaceDB"; const storeName = "wallpapers";
