@@ -5,7 +5,7 @@
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
     
-    <!-- INSTANT CSS INJECTION (Prevents position & slider layout jumps) -->
+    <!-- INSTANT CSS INJECTION (Bulletproof layout engine without !important conflicts) -->
     <script>
         (function() {
             const root = document.documentElement;
@@ -17,32 +17,48 @@
             root.style.setProperty('--clock-scale', localStorage.getItem('clockScale') || 1);
 
             const css = [];
+            
+            // Search Widget Injection
             const wTop = localStorage.getItem('widgetTop'), wLeft = localStorage.getItem('widgetLeft'), wTrans = localStorage.getItem('widgetTransform'), wW = localStorage.getItem('widgetWidth'), wH = localStorage.getItem('widgetHeight');
-            if (wTop) css.push(`#search-widget { top: ${wTop} !important; left: ${wLeft} !important; transform: ${wTrans} !important; width: ${wW} !important; height: ${wH} !important; }`);
+            let searchCss = `#search-widget { `;
+            if (wTop) searchCss += `top: ${wTop}; left: ${wLeft}; transform: ${wTrans}; `;
+            if (wW) searchCss += `width: ${wW}; `;
+            if (wH) searchCss += `height: ${wH}; `;
+            searchCss += `}`;
+            if (wTop || wW || wH) css.push(searchCss);
 
+            // Shortcuts Injection
             const scTop = localStorage.getItem('scTop'), scLeft = localStorage.getItem('scLeft'), scTrans = localStorage.getItem('scTransform'), scW = localStorage.getItem('scWidth'), scH = localStorage.getItem('scHeight');
-            if (scTop) css.push(`#shortcuts-wrapper { top: ${scTop} !important; left: ${scLeft} !important; transform: ${scTrans} !important; width: ${scW} !important; height: ${scH} !important; }`);
+            let scCss = `#shortcuts-wrapper { `;
+            if (scTop) scCss += `top: ${scTop}; left: ${scLeft}; transform: ${scTrans}; `;
+            if (scW) scCss += `width: ${scW}; `;
+            if (scH) scCss += `height: ${scH}; `;
+            scCss += `}`;
+            if (scTop || scW || scH) css.push(scCss);
 
+            // Clock Injection
             const cTop = localStorage.getItem('clockTop'), cLeft = localStorage.getItem('clockLeft'), cTrans = localStorage.getItem('clockTransform'), cW = localStorage.getItem('clockWidth'), cH = localStorage.getItem('clockHeight');
             let clockCss = `#clock-wrapper { `;
-            if (cTop) clockCss += `top: ${cTop} !important; left: ${cLeft} !important; transform: ${cTrans} !important; `;
-            if (cW) clockCss += `width: ${cW} !important; `;
-            if (cH) clockCss += `height: ${cH} !important; `;
+            if (cTop) clockCss += `top: ${cTop}; left: ${cLeft}; transform: ${cTrans}; `;
+            if (cW) clockCss += `width: ${cW}; `;
+            if (cH) clockCss += `height: ${cH}; `;
             clockCss += `}`;
-            css.push(clockCss);
+            if (cTop || cW || cH) css.push(clockCss);
 
             const clockEnabled = localStorage.getItem('clockEnabled');
-            if (clockEnabled === 'false') css.push(`#clock-wrapper { display: none !important; }`);
+            if (clockEnabled === 'false') css.push(`#clock-wrapper { display: none; }`);
 
+            // Shape & Alignment
             const shape = localStorage.getItem('savedShape') || 'pill';
             const shapeValues = { 'sharp': '0px', 'soft': '12px', 'pill': '999px', 'chat': '24px 24px 24px 0px', 'circle': '999px' };
             css.push(`#search-widget { --widget-radius: ${shapeValues[shape]}; }`);
             
             const align = localStorage.getItem('savedHAlign') || 'center';
-            css.push(`#search-input { text-align: ${align} !important; }`);
+            css.push(`#search-input { text-align: ${align}; }`);
             
             if (css.length > 0) {
                 const style = document.createElement('style');
+                style.id = 'injected-init-styles';
                 style.innerHTML = css.join(' ');
                 document.head.appendChild(style);
             }
@@ -51,7 +67,7 @@
 </head>
 <body class="preload">
     
-    <!-- INSTANT THEME INJECTION (Prevents color flashes) -->
+    <!-- INSTANT THEME INJECTION -->
     <script>
         (function() {
             const body = document.body;
@@ -84,12 +100,10 @@
         <div id="wallpaper-layer"></div>
         <div id="wallpaper-dimmer"></div>
 
-        <!-- TOP BAR: Left Menu, Bookmarks, Right Settings & Google Apps -->
+        <!-- TOP BAR -->
         <header class="top-bar">
             <div class="left-menu">
                 <button id="new-tab-group-btn" class="top-icon-btn" title="Create new tab group Alt+Shift+P">⊞</button>
-                
-                <!-- Native Chrome Tab Group Context Menu -->
                 <div id="tab-group-menu" class="hidden">
                     <div class="tg-header">
                         <input type="text" placeholder="Name this group" id="tg-name-input" autocomplete="off">
@@ -106,26 +120,13 @@
                         <div class="tg-color color-orange" data-color="orange"></div>
                     </div>
                     <hr class="tg-divider">
-                    <div class="tg-action" id="tg-new-tab-action">
-                        <span class="tg-icon">⊞</span> <span class="tg-text">New tab in group</span> <span class="tg-shortcut">Alt+Shift+C</span>
-                    </div>
-                    <div class="tg-action" id="tg-move-window-action">
-                        <span class="tg-icon">⍈</span> <span class="tg-text">Move group to new window</span>
-                    </div>
-                    <div class="tg-action" id="tg-close-action">
-                        <span class="tg-icon">⨂</span> <span class="tg-text">Close group</span> <span class="tg-shortcut">Alt+Shift+W</span>
-                    </div>
+                    <div class="tg-action" id="tg-new-tab-action"><span class="tg-icon">⊞</span><span class="tg-text">New tab in group</span><span class="tg-shortcut">Alt+Shift+C</span></div>
+                    <div class="tg-action" id="tg-move-window-action"><span class="tg-icon">⍈</span><span class="tg-text">Move group to new window</span></div>
+                    <div class="tg-action" id="tg-close-action"><span class="tg-icon">⨂</span><span class="tg-text">Close group</span><span class="tg-shortcut">Alt+Shift+W</span></div>
                     <hr class="tg-divider">
-                    <div class="tg-action" id="tg-ungroup-action">
-                        <span class="tg-icon">⮩</span> <span class="tg-text">Ungroup</span>
-                    </div>
-                    <div class="tg-action" id="tg-delete-action">
-                        <span class="tg-icon">🗑</span> <span class="tg-text">Delete group</span>
-                    </div>
-                    <div class="tg-footer">
-                        Your tab groups save automatically.<br>
-                        <a href="#">Learn more about tabs</a>
-                    </div>
+                    <div class="tg-action" id="tg-ungroup-action"><span class="tg-icon">⮩</span><span class="tg-text">Ungroup</span></div>
+                    <div class="tg-action" id="tg-delete-action"><span class="tg-icon">🗑</span><span class="tg-text">Delete group</span></div>
+                    <div class="tg-footer">Your tab groups save automatically.<br><a href="#">Learn more about tabs</a></div>
                 </div>
             </div>
             
@@ -253,7 +254,6 @@
             </div>
         </details>
 
-        <!-- CLOCK SECTION WITH INDEPENDENT TRANSPARENCY -->
         <details class="settings-accordion">
             <summary>Clock <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
             <div class="settings-content">

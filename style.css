@@ -511,7 +511,7 @@ body.edit-mode .clock-wrapper {
     border: 1px dashed var(--accent-color); 
     background: color-mix(in srgb, transparent var(--clock-transparency), color-mix(in srgb, var(--accent-color) 5%, transparent));
     padding-top: 25px;
-    resize: both; overflow: hidden;
+    resize: both; overflow: hidden; min-width: 100px; min-height: 80px;
 }
 body.edit-mode .clock-wrapper .drag-handle {
     position: absolute; top: 0; left: 0; right: 0; border-top-left-radius: 8px; border-top-right-radius: 8px;
