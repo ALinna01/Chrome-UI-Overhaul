@@ -308,6 +308,30 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 .bookmark-item:hover .remove-bm, .bookmark-item:focus-within .remove-bm { opacity: 0.4; }
 .remove-bm:hover, .remove-bm:focus-visible { opacity: 1 !important; color: #ff5555; outline: none; }
 
+/* --- BOOKMARK FOLDERS --- */
+.bookmark-folder-item { position: relative; }
+.bookmark-folder-icon { display: flex; align-items: center; flex-shrink: 0; margin-right: 6px; opacity: 0.8; }
+
+.bm-folder-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; min-width: 180px; max-width: 260px;
+    max-height: 320px; overflow-y: auto; background: var(--widget-bg);
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); padding: 6px; z-index: 100;
+}
+.bm-folder-link {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px;
+    text-decoration: none; color: var(--accent-color); font-size: 0.8rem; opacity: 0.85;
+    transition: background 0.2s, opacity 0.2s; white-space: nowrap; overflow: hidden;
+}
+.bm-folder-link img { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
+.bm-folder-link span { overflow: hidden; text-overflow: ellipsis; }
+.bm-folder-link:hover, .bm-folder-link:focus-visible { opacity: 1; background: color-mix(in srgb, var(--accent-color) 10%, transparent); }
+.bm-folder-sublabel {
+    display: flex; align-items: center; padding: 8px 10px; font-size: 0.75rem;
+    opacity: 0.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bm-folder-empty { padding: 8px 10px; font-size: 0.75rem; opacity: 0.5; text-align: center; }
+
 /* --- SHORTCUTS CONTAINER --- */
 .shortcuts-wrapper {
     position: absolute; top: calc(50% + 100px); left: 50%; transform: translateX(-50%);
@@ -438,7 +462,7 @@ body.global-glow-enabled .bookmark-item:focus-visible {
     margin-bottom: 16px;
     background-color: color-mix(in srgb, var(--accent-color) 4%, transparent);
     border-radius: 6px;
-    border-left: 3px solid transparent; /* Placeholder to prevent layout shift */
+    border-left: 3px solid transparent; 
     cursor: pointer; list-style: none; outline: none; transition: all 0.2s ease;
 }
 
@@ -620,4 +644,74 @@ body.edit-mode .clock-wrapper {
 }
 body.edit-mode .clock-wrapper .drag-handle {
     position: absolute; top: 0; left: 0; right: 0; border-top-left-radius: 8px; border-top-right-radius: 8px;
+}
+
+/* --- ONBOARDING & HELP SECTION --- */
+.help-text {
+    font-size: 0.8rem;
+    color: var(--accent-color);
+    opacity: 0.7;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.help-text strong {
+    color: var(--accent-color);
+    opacity: 1;
+}
+
+/* --- WELCOME BANNER --- */
+.welcome-banner {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background-color: var(--widget-bg);
+    border: var(--border-width) solid var(--accent-color);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 20px color-mix(in srgb, var(--accent-color) 20%, transparent);
+    border-radius: 12px;
+    padding: 24px;
+    z-index: 9000;
+    width: 400px;
+    opacity: 0;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+}
+.welcome-banner.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+.welcome-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+.welcome-content h3 {
+    color: var(--accent-color);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+.welcome-content p {
+    color: var(--accent-color);
+    opacity: 0.8;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+.welcome-actions {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    margin-top: 8px;
+}
+.welcome-actions button {
+    flex: 1;
+    padding: 10px;
+}
+.welcome-disclaimer {
+    font-size: 0.7rem;
+    color: var(--accent-color);
+    opacity: 0.4;
+    margin-top: 4px;
 }

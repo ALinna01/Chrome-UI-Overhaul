@@ -4,22 +4,8 @@
     <meta charset="UTF-8">
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
-    <!-- INSTANT BOOT LOGIC (0ms flashbang prevention) -->
-    <script>
-        (function() {
-            const hasWallpaper = localStorage.getItem('hasWallpaper') === '1';
-            const bgColor = localStorage.getItem('savedBgColor') || '#000000';
-            const root = document.documentElement;
-            
-            if (hasWallpaper) {
-                root.style.backgroundColor = '#050505'; // Dark foundation for cinematic fade
-                root.classList.add('wallpaper-boot');
-            } else {
-                root.style.backgroundColor = bgColor; // Instant custom paint
-                root.classList.add('instant-boot');
-            }
-        })();
-    </script>
+    <!-- INSTANT BOOT LOGIC (Manifest V3 CSP Compliant External Link) -->
+    <script src="boot.js"></script>
 </head>
 <body>
     
@@ -31,7 +17,6 @@
         <!-- TOP BAR -->
         <header class="top-bar">
             <div class="left-menu">
-                <!-- Replaced text emoji with SVG -->
                 <button id="new-tab-group-btn" class="top-icon-btn" title="Create new tab group Alt+Shift+P">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="pointer-events: none;"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
                 </button>
@@ -51,7 +36,6 @@
                         <div class="tg-color color-orange" data-color="orange"></div>
                     </div>
                     <hr class="tg-divider">
-                    <!-- Replaced all emojis with consistent SVGs -->
                     <div class="tg-action" id="tg-new-tab-action">
                         <span class="tg-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></span>
                         <span class="tg-text">New tab in group</span><span class="tg-shortcut">Alt+Shift+C</span>
@@ -78,7 +62,7 @@
             </div>
             
             <!-- Bookmarks Bar area -->
-            <nav id="bookmarks-bar" class="bookmarks-bar">
+            <nav id="bookmarks-bar" class="bookmarks-bar" style="display: none;">
                 <div id="bookmarks-wrapper" class="bookmarks-wrapper">
                     <div id="bm-drag-handle" class="bm-drag-handle" title="Drag to reposition">
                         <svg viewBox="0 0 10 24" width="10" height="18"><path d="M 3 2 L 3 22 M 7 2 L 7 22" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
@@ -120,7 +104,6 @@
                     <button type="button" id="voice-search-btn" class="tool-btn" title="Search by voice">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/></svg>
                     </button>
-                    <!-- Lens file input is completely gone. Button remains. -->
                     <button type="button" id="lens-search-btn" class="tool-btn" title="Google Lens">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 15c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm7-8h-2.17l-1.83-2H9L7.17 7H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 12H5V9h3.05l1.83-2h4.24l1.83 2H19v10z"/></svg>
                     </button>
@@ -371,6 +354,29 @@
         </details>
 
         <details class="settings-accordion">
+            <summary>Onboarding & Help <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg></summary>
+            <div class="settings-content">
+                <div class="sub-group">
+                    <h3>Data Transition</h3>
+                    <button id="import-topsites-btn" class="modal-btn secondary" style="width: 100%; margin-bottom: 12px; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 20%, transparent);">Import Top Visited Sites</button>
+                    <label class="toggle-container">
+                        <span>Show Chrome Bookmarks</span>
+                        <input type="checkbox" id="bookmarks-toggle">
+                        <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                    </label>
+                </div>
+                <div class="sub-group">
+                    <h3>Quick Instructions</h3>
+                    <div class="help-text">
+                        <p><strong>Drag & Resize:</strong> Toggle 'Edit Mode' ON to move widgets around or drag their bottom-right corners to resize.</p>
+                        <p><strong>Smart Circle:</strong> The Circle search shape automatically stretches horizontally into a pill when typing long queries.</p>
+                        <p><strong>Privacy First:</strong> All your data is stored locally on this device. We do not track or send your data anywhere.</p>
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <details class="settings-accordion">
             <summary>Backup & Restore <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
             <div class="settings-content">
                 <div class="sub-group">
@@ -389,6 +395,19 @@
             <button id="reset-btn" class="reset-btn">Reset UI Defaults</button>
         </div>
     </aside>
+
+    <!-- Welcome Banner -->
+    <div id="welcome-banner" class="welcome-banner hidden">
+        <div class="welcome-content">
+            <h3>Welcome to your new workspace.</h3>
+            <p>Would you like to enable your Bookmarks Bar and auto-fill your Shortcuts with your most visited sites?</p>
+            <div class="welcome-actions">
+                <button id="welcome-yes" class="modal-btn primary">Yes, Full Transition</button>
+                <button id="welcome-no" class="modal-btn secondary">No, Start Fresh</button>
+            </div>
+            <span class="welcome-disclaimer">You can always change this later in Settings.</span>
+        </div>
+    </div>
 
     <script src="script.js"></script>
 </body>

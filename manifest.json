@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Chrome UI Overhaul",
-  "version": "1.0",
-  "description": "A customized UI overhaul for the new tab page.",
+  "name": "New Tab Workspace",
+  "version": "1.0.0",
+  "description": "A customizable, privacy-first new tab desktop environment.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
@@ -11,6 +11,7 @@
     "favicon",
     "bookmarks",
     "tabs",
-    "tabGroups"
+    "tabGroups",
+    "topSites"
   ]
 }
