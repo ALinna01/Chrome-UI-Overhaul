@@ -776,12 +776,34 @@ function initApp() {
         });
     });
 
+    // --- GATEKEEPER IMPORT VALIDATION ---
+    function isValidBackup(data) {
+        if (!data || typeof data !== 'object') return false;
+        
+        const hasStorage = data.hasOwnProperty('storageData');
+        const hasLocal = data.hasOwnProperty('localData');
+        const hasWallpaper = data.hasOwnProperty('wallpaperData');
+
+        if (!hasStorage && !hasLocal && !hasWallpaper) return false;
+
+        if (hasStorage && (typeof data.storageData !== 'object' || data.storageData === null)) return false;
+        if (hasLocal && (typeof data.localData !== 'object' || data.localData === null)) return false;
+
+        return true;
+    }
+
     importFileInput.addEventListener('change', (e) => {
         const file = e.target.files[0]; if (!file) return;
         const reader = new FileReader();
         reader.onload = async (event) => {
             try {
                 const config = JSON.parse(event.target.result);
+                
+                if (!isValidBackup(config)) {
+                    alert("Invalid backup file! The data structure is corrupted or from an unknown source.");
+                    return;
+                }
+
                 chrome.storage.local.clear(async () => {
                     if (config.storageData) { await new Promise(r => chrome.storage.local.set(config.storageData, r)); }
                     if (config.localData) {
