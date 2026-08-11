@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "New Tab Workspace",
+  "name": "Xenon Custom HomeTab",
   "version": "1.0.0",
-  "description": "A customizable, privacy-first new tab desktop environment.",
+  "description": "A customizable, privacy-first hometab desktop environment.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
@@ -13,5 +13,10 @@
     "tabs",
     "tabGroups",
     "topSites"
-  ]
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }

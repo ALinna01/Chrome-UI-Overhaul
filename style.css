@@ -18,6 +18,7 @@
     --wallpaper-dim: 0;
     --transparency: 0%;
     --clock-transparency: 100%;
+    --topbar-transparency: 100%;
     --clock-scale: 1;
 }
 
@@ -213,7 +214,10 @@ body.glow-enabled .widget.force-glow { box-shadow: 0 0 var(--glow-strength) var(
 .top-bar {
     position: absolute; top: 0; left: 0; right: 0; height: 50px;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 20px; background: transparent; z-index: 50;
+    padding: 0 20px; z-index: 50;
+    background-color: color-mix(in srgb, transparent var(--topbar-transparency), var(--widget-bg));
+    border-bottom: var(--border-width) solid color-mix(in srgb, transparent var(--topbar-transparency), color-mix(in srgb, var(--accent-color) 15%, transparent));
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .left-menu { position: relative; display: flex; align-items: center; }
 .right-menu { position: relative; display: flex; align-items: center; gap: 10px; }
@@ -542,14 +546,14 @@ body.global-glow-enabled .bookmark-item:focus-visible {
 
 /* Controls & Buttons */
 .glow-controls { display: flex; gap: 12px; align-items: center; }
-#glow-slider, #dimmer-slider, #transparency-slider, #clock-scale-slider, #clock-transparency-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; outline: none; }
-#glow-slider:hover, #dimmer-slider:hover, #transparency-slider:hover, #clock-scale-slider:hover, #clock-transparency-slider:hover,
-#glow-slider:focus-visible, #dimmer-slider:focus-visible, #transparency-slider:focus-visible, #clock-scale-slider:focus-visible, #clock-transparency-slider:focus-visible { opacity: 1; }
-#glow-input, #dimmer-input, #transparency-input, #clock-scale-input, #clock-transparency-input {
+#glow-slider, #dimmer-slider, #transparency-slider, #clock-scale-slider, #clock-transparency-slider, #topbar-transparency-slider { flex: 1; cursor: pointer; accent-color: var(--accent-color); opacity: 0.7; transition: opacity 0.2s; outline: none; }
+#glow-slider:hover, #dimmer-slider:hover, #transparency-slider:hover, #clock-scale-slider:hover, #clock-transparency-slider:hover, #topbar-transparency-slider:hover,
+#glow-slider:focus-visible, #dimmer-slider:focus-visible, #transparency-slider:focus-visible, #clock-scale-slider:focus-visible, #clock-transparency-slider:focus-visible, #topbar-transparency-slider:focus-visible { opacity: 1; }
+#glow-input, #dimmer-input, #transparency-input, #clock-scale-input, #clock-transparency-input, #topbar-transparency-input {
     width: 50px; background: transparent; border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 20%, transparent); 
     color: var(--accent-color); padding: 4px; border-radius: 4px; text-align: center; outline: none; font-size: 0.85rem;
 }
-#glow-input:focus, #dimmer-input:focus, #transparency-input:focus, #clock-scale-input:focus, #clock-transparency-input:focus { border-color: var(--accent-color); }
+#glow-input:focus, #dimmer-input:focus, #transparency-input:focus, #clock-scale-input:focus, #clock-transparency-input:focus, #topbar-transparency-input:focus { border-color: var(--accent-color); }
 
 /* Theme Buttons Grid */
 .theme-buttons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -602,6 +606,37 @@ input[type="color"] {
 }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 30%, transparent); border-radius: 50%; }
+
+/* Support Developer Button */
+.support-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: transparent;
+    border: var(--border-width) solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    color: var(--accent-color);
+    text-decoration: none;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.support-btn:hover, 
+.support-btn:focus-visible {
+    border-color: #ff5e5b;
+    color: #ff5e5b;
+    background: color-mix(in srgb, #ff5e5b 10%, transparent);
+}
+
+/* Add a visual break for the bottom settings */
+.settings-accordion.push-down {
+    margin-top: 48px;
+}
 
 /* The Ghost Reset Button */
 .settings-footer { margin-top: auto; padding-top: 40px; }

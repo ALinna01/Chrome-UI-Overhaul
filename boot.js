@@ -4,10 +4,10 @@
     const root = document.documentElement;
     
     if (hasWallpaper) {
-        root.style.backgroundColor = '#050505'; // Dark foundation for cinematic fade
+        root.style.backgroundColor = '#050505'; 
         root.classList.add('wallpaper-boot');
     } else {
-        root.style.backgroundColor = bgColor; // Instant custom paint
+        root.style.backgroundColor = bgColor; 
         root.classList.add('instant-boot');
     }
 })();

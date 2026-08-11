@@ -35,6 +35,10 @@ const clockScaleInput = document.getElementById('clock-scale-input');
 const clockTransparencySlider = document.getElementById('clock-transparency-slider');
 const clockTransparencyInput = document.getElementById('clock-transparency-input');
 
+// Top Bar Elements
+const topbarTransparencySlider = document.getElementById('topbar-transparency-slider');
+const topbarTransparencyInput = document.getElementById('topbar-transparency-input');
+
 // Workspace Grid & Snap Elements
 const gridToggle = document.getElementById('grid-toggle');
 const snapToggle = document.getElementById('snap-toggle');
@@ -103,7 +107,9 @@ let appDrawerShortcuts = [];
 
 function setPref(key, value) {
     prefs[key] = value;
-    chrome.storage.local.set({ [key]: value });
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+        chrome.storage.local.set({ [key]: value });
+    }
 }
 
 // RESTORED ICON MAP
@@ -158,9 +164,19 @@ function applyWallpaper(dataUrl) {
 }
 
 // --- BOOT SEQUENCE ---
-chrome.storage.local.get(null, (data) => {
-    prefs = data || {};
-    
+function startExtension() {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get(null, (data) => {
+            prefs = data || {};
+            bootWorkspace();
+        });
+    } else {
+        prefs = {};
+        bootWorkspace();
+    }
+}
+
+function bootWorkspace() {
     const initialTheme = prefs.savedTheme || 'theme-corporate-dark';
     document.body.classList.add(initialTheme);
     
@@ -197,7 +213,9 @@ chrome.storage.local.get(null, (data) => {
             document.documentElement.classList.remove('instant-boot');
         }, 50);
     }
-});
+}
+
+startExtension();
 
 
 // --- INITIALIZATION FUNCTION ---
@@ -235,14 +253,24 @@ function initApp() {
     function saveShortcuts() { setPref('customShortcuts', JSON.stringify(customShortcuts)); }
     function saveAppDrawer() { setPref('appDrawerShortcuts', JSON.stringify(appDrawerShortcuts)); }
 
-    function getFaviconUrl(urlStr) {
+    // Improved Favicon Fetcher with Online Fallback option
+    function getFaviconUrl(urlStr, preferOnline = false) {
         try {
+            const domain = new URL(urlStr).hostname;
+            if (preferOnline) {
+                return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+            }
             const url = new URL(chrome.runtime.getURL("/_favicon/"));
             url.searchParams.set("pageUrl", urlStr);
             url.searchParams.set("size", "128");
             return url.toString();
         } catch(e) {
-            return `https://www.google.com/s2/favicons?domain=${urlStr}&sz=128`;
+            try {
+                const domain = new URL(urlStr).hostname;
+                return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+            } catch(err) {
+                return '';
+            }
         }
     }
 
@@ -270,7 +298,9 @@ function initApp() {
         appsGrid.innerHTML = '';
         appDrawerShortcuts.forEach((app, index) => {
             const a = document.createElement('a'); a.href = app.url; a.className = 'app-item';
-            const img = document.createElement('img'); img.src = getFaviconUrl(app.url);
+            const img = document.createElement('img'); 
+            // Use Google S2 online API for App Drawer so Google Apps (Drive, Calendar, etc.) always load official crisp icons
+            img.src = getFaviconUrl(app.url, true);
             const title = document.createElement('span'); title.textContent = app.title;
             const optsBtn = document.createElement('button'); optsBtn.className = 'shortcut-opts'; optsBtn.innerHTML = '⋮';
             const menu = document.createElement('div'); menu.className = 'shortcut-menu hidden'; menu.innerHTML = `<button class="edit-btn">Edit</button><button class="remove-btn">Remove</button>`;
@@ -358,7 +388,9 @@ function initApp() {
     clockFormatToggle.checked = prefs.clock24h !== false && prefs.clock24h !== 'false';
     if (prefs.clockScale !== undefined) { clockScaleSlider.value = prefs.clockScale; clockScaleInput.value = prefs.clockScale; updateClockScaleVisually(prefs.clockScale); }
     if (prefs.clockTransparency !== undefined) { clockTransparencySlider.value = prefs.clockTransparency; clockTransparencyInput.value = prefs.clockTransparency; updateClockTransVisually(prefs.clockTransparency); }
-    applyClockStyle(currentClockStyle); updateClock();
+    
+    applyClockStyle(currentClockStyle); 
+    updateClock();
 
     // --- 5. THEME & PALETTE LOGIC ---
     function syncBgToLocal() {
@@ -374,7 +406,7 @@ function initApp() {
         document.body.style.removeProperty('--widget-bg'); 
         document.body.style.removeProperty('--accent-color'); 
         document.body.style.removeProperty('--border-color');
-        chrome.storage.local.remove('customPalette');
+        if (typeof chrome !== 'undefined' && chrome.storage) chrome.storage.local.remove('customPalette');
         
         document.body.classList.remove('theme-corporate-dark', 'theme-corporate-light', 'theme-terminal', 'theme-editorial', 'theme-brutalist', 'theme-airy');
         document.body.classList.add(themeName);
@@ -605,12 +637,28 @@ function initApp() {
     alignButtons.forEach(btn => { btn.addEventListener('click', (e) => { currentHAlign = e.currentTarget.dataset.val; applyAlignment(); }); });
     applyAlignment();
 
+    // ELEMENT TRANSPARENCY CONTROLS
     function updateTransVisually(val) { document.body.style.setProperty('--transparency', `${val}%`); }
     transparencySlider.addEventListener('input', (e) => { transparencyInput.value = e.target.value; updateTransVisually(e.target.value); });
     transparencyInput.addEventListener('input', (e) => { transparencySlider.value = e.target.value; updateTransVisually(e.target.value); });
     transparencySlider.addEventListener('change', (e) => setPref('widgetTransparency', e.target.value));
     transparencyInput.addEventListener('change', (e) => setPref('widgetTransparency', e.target.value));
     if (prefs.widgetTransparency !== undefined) { transparencySlider.value = prefs.widgetTransparency; transparencyInput.value = prefs.widgetTransparency; updateTransVisually(prefs.widgetTransparency); }
+
+    function updateTopbarTransVisually(val) { document.body.style.setProperty('--topbar-transparency', `${val}%`); }
+    if (topbarTransparencySlider && topbarTransparencyInput) {
+        topbarTransparencySlider.addEventListener('input', (e) => { topbarTransparencyInput.value = e.target.value; updateTopbarTransVisually(e.target.value); });
+        topbarTransparencyInput.addEventListener('input', (e) => { topbarTransparencySlider.value = e.target.value; updateTopbarTransVisually(e.target.value); });
+        topbarTransparencySlider.addEventListener('change', (e) => setPref('topbarTransparency', e.target.value));
+        topbarTransparencyInput.addEventListener('change', (e) => setPref('topbarTransparency', e.target.value));
+        if (prefs.topbarTransparency !== undefined) { 
+            topbarTransparencySlider.value = prefs.topbarTransparency; 
+            topbarTransparencyInput.value = prefs.topbarTransparency; 
+            updateTopbarTransVisually(prefs.topbarTransparency); 
+        } else {
+            updateTopbarTransVisually(100); 
+        }
+    }
 
     function applyGlowVisually(val) { document.body.style.setProperty('--glow-strength', `${val}px`); }
     function applyGlowToggles() {
@@ -962,7 +1010,7 @@ function initApp() {
             if (bmDragSetupDone || !bmWrapper) return;
             bmDragSetupDone = true;
 
-            // FIX: Precise width calculation subtracting sibling menus
+            // Precise width calculation subtracting sibling menus
             let getBarWidth = () => {
                 if (bookmarksBar.clientWidth) return bookmarksBar.clientWidth;
                 
@@ -973,7 +1021,7 @@ function initApp() {
                 if (topBar && leftMenu && rightMenu) {
                     return topBar.clientWidth - leftMenu.offsetWidth - rightMenu.offsetWidth - 40;
                 }
-                return window.innerWidth - 250; // Ultimate safe fallback
+                return window.innerWidth - 250; 
             };
 
             let minW = getAbsoluteMinBookmarksWidth();
@@ -1147,7 +1195,7 @@ function initApp() {
         importTopSitesBtn.addEventListener('click', () => {
             if (confirm("This will replace your current Shortcuts Grid with your most visited Chrome sites. Proceed?")) {
                 importChromeTopSites();
-                closeSettingsBtn.click();
+                if(closeSettingsBtn) closeSettingsBtn.click();
             }
         });
     }

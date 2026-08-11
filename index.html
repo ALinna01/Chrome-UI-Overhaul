@@ -215,13 +215,6 @@
                         <input type="number" id="clock-scale-input" min="0.3" max="3" step="0.1" value="1">
                     </div>
                 </div>
-                <div class="sub-group" style="margin-top: 5px;">
-                    <h3>Clock Background</h3>
-                    <div class="glow-controls">
-                        <input type="range" id="clock-transparency-slider" min="0" max="100" value="100">
-                        <input type="number" id="clock-transparency-input" min="0" max="100" value="100">
-                    </div>
-                </div>
             </div>
         </details>
 
@@ -260,13 +253,27 @@
         </details>
 
         <details class="settings-accordion">
-            <summary>Transparency <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
+            <summary>Element Transparency <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
             <div class="settings-content">
                 <div class="sub-group">
-                    <h3>Widget Background</h3>
+                    <h3>Search Bar & Widgets</h3>
                     <div class="glow-controls">
                         <input type="range" id="transparency-slider" min="0" max="100" value="0">
                         <input type="number" id="transparency-input" min="0" max="100" value="0">
+                    </div>
+                </div>
+                <div class="sub-group" style="margin-top: 5px;">
+                    <h3>Top Navigation Bar</h3>
+                    <div class="glow-controls">
+                        <input type="range" id="topbar-transparency-slider" min="0" max="100" value="100">
+                        <input type="number" id="topbar-transparency-input" min="0" max="100" value="100">
+                    </div>
+                </div>
+                <div class="sub-group" style="margin-top: 5px;">
+                    <h3>Clock Background</h3>
+                    <div class="glow-controls">
+                        <input type="range" id="clock-transparency-slider" min="0" max="100" value="100">
+                        <input type="number" id="clock-transparency-input" min="0" max="100" value="100">
                     </div>
                 </div>
             </div>
@@ -372,6 +379,21 @@
                         <p><strong>Smart Circle:</strong> The Circle search shape automatically stretches horizontally into a pill when typing long queries.</p>
                         <p><strong>Privacy First:</strong> All your data is stored locally on this device. We do not track or send your data anywhere.</p>
                     </div>
+                </div>
+            </div>
+        </details>
+
+        <!-- NEW SUBMENU ACCORDION: SUPPORT DEVELOPER -->
+        <!-- Added push-down class for visual separation -->
+        <details class="settings-accordion push-down">
+            <summary>Support Developer <svg class="chevron" viewBox="0 0 24 24" fill="currentColor"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></summary>
+            <div class="settings-content">
+                <div class="sub-group">
+                    <h3>Contributions & Tips</h3>
+                    <a href="https://ko-fi.com/amarok890" target="_blank" rel="noopener noreferrer" class="support-btn">
+                        ☕ Support on Ko-fi
+                    </a>
+                    <p style="font-size: 0.75rem; opacity: 0.6; margin-top: 10px; line-height: 1.4;">If you enjoy this extension, voluntary tips help support ongoing development and updates.</p>
                 </div>
             </div>
         </details>
