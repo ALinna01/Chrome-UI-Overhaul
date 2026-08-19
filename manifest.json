@@ -10,9 +10,9 @@
     "storage",
     "favicon",
     "bookmarks",
-    "tabs",
     "tabGroups",
-    "topSites"
+    "topSites",
+    "search"
   ],
   "icons": {
     "16": "icon16.png",
